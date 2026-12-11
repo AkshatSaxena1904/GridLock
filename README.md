@@ -25,9 +25,18 @@ Gridlock is a B2G urban mobility simulation and decision-support platform design
 
 ---
 
+## Repository Layout
+
+```text
+gridlock/
+  frontend/   # React + TypeScript + Vite + MapLibre GL JS + deck.gl application
+  backend/    # Reserved for Node.js + Fastify + PostgreSQL/PostGIS & Yjs collaboration server
+```
+
 ## Running Locally
 
 ```bash
+cd frontend
 npm install
 npm run dev
 ```
@@ -37,6 +46,7 @@ Open [http://localhost:5173](http://localhost:5173).
 ### Typecheck & Build
 
 ```bash
+cd frontend
 npm run typecheck
 npm run build
 ```
