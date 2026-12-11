@@ -16,8 +16,29 @@ export function formatTimePeriodLabel(minutesFromMidnight: number): string {
   return 'Early AM';
 }
 
+export function formatIndianDate(date: Date): string {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mmm = months[date.getMonth()];
+  const yyyy = date.getFullYear();
+  return `${dd} ${mmm} ${yyyy}`;
+}
+
 export function formatNumber(value: number, decimals = 0): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);

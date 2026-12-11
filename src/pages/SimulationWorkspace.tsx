@@ -31,7 +31,7 @@ export const SimulationWorkspace: React.FC = () => {
 
   const [corridorQuery, setCorridorQuery] = useState('');
 
-  const network = CITY_NETWORKS[activeSim.cityId] ?? CITY_NETWORKS['bengaluru-cbd'];
+  const network = CITY_NETWORKS[activeSim.cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
   const modifications = getActiveModifications(activeSim);
 
   // Compute both baseline and active scenario states reactively

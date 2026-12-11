@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { INITIAL_SIMULATIONS } from '../data/mockSimulations';
 import { CITY_NETWORKS, DEFAULT_MAP_LAYERS } from '../data/mockTrafficData';
 import { collaborationClient } from '../services/collaborationClient';
+import { formatIndianDate } from '../utils/formatters';
 import type {
   ScenarioModification,
   ScenarioViewMode,
@@ -62,7 +63,7 @@ const DEFAULT_RUN_STATE: SimulationRunState = {
 export const useScenarioStore = create<ScenarioState>((set, get) => ({
   simulations: INITIAL_SIMULATIONS,
   activeSimulationId: INITIAL_SIMULATIONS[0].id,
-  selectedTarget: { type: 'road', id: 'blr-mg-road-east' },
+  selectedTarget: { type: 'road', id: 'hyd-hitec-main' },
   layers: DEFAULT_MAP_LAYERS,
   viewMode: 'modified',
   runState: DEFAULT_RUN_STATE,
@@ -70,7 +71,7 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
   selectSimulation: (simId) => {
     const sim = get().simulations.find((s) => s.id === simId);
     if (!sim) return;
-    const network = CITY_NETWORKS[sim.cityId] ?? CITY_NETWORKS['bengaluru-cbd'];
+    const network = CITY_NETWORKS[sim.cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
     const defaultRoad = network.roads[0];
     set({
       activeSimulationId: simId,
@@ -89,12 +90,12 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
   },
 
   createSimulation: (input) => {
-    const network = CITY_NETWORKS[input.cityId] ?? CITY_NETWORKS['bengaluru-cbd'];
+    const network = CITY_NETWORKS[input.cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
     const id = `sim-${Date.now()}`;
     const baseId = `scen-base-${Date.now()}`;
     const modId = `scen-mod-${Date.now()}`;
     const now = new Date();
-    const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const formattedDate = formatIndianDate(now);
 
     const newSim: Simulation = {
       id,
@@ -102,16 +103,20 @@ export const useScenarioStore = create<ScenarioState>((set, get) => ({
       description:
         input.description.trim() ||
         `Urban mobility scenario evaluation for ${network.cityName}.`,
+      interventionSummary:
+        input.description.trim() ||
+        'Custom corridor intervention and traffic flow evaluation',
       cityId: network.cityId,
       cityName: network.cityName,
+      locality: `${network.roads[0]?.district ?? network.cityName}, ${network.cityName}`,
       regionLabel: `${network.cityName} Core Network`,
-      owner: 'You (Lead Planner)',
+      owner: 'You',
       ownerRole: 'Urban Planner',
       lastModified: formattedDate,
       status: 'draft',
       scenarioCount: 2,
       activeScenarioId: modId,
-      tags: input.tags.length > 0 ? input.tags : ['Custom Scenario', network.cityName],
+      tags: input.tags.length > 0 ? input.tags : ['Bus Priority', network.cityName],
       collaborators: [
         {
           id: 'col-self',

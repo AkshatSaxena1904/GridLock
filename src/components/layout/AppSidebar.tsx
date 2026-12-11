@@ -1,39 +1,35 @@
 import React from 'react';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Network,
   Map,
   BarChart3,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
-  Radio,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAppStore } from '../../store/useAppStore';
-import { getActiveSimulation, useScenarioStore } from '../../store/useScenarioStore';
+import { useScenarioStore } from '../../store/useScenarioStore';
 import type { ActivePage } from '../../types/simulation';
 
 interface NavItem {
   id: ActivePage;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+const PRIMARY_NAV: NavItem[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutGrid },
   { id: 'simulations', label: 'Simulations', icon: Network },
   { id: 'explore', label: 'Explore Map', icon: Map },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export const GridlockLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
   <div className="flex items-center gap-2.5 select-none">
-    <div className="w-7 h-7 rounded bg-[#151E28] border border-[#263342] flex items-center justify-center shrink-0">
-      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+    <div className="w-6 h-6 rounded-[5px] bg-[#121B25] border border-[#253341] flex items-center justify-center shrink-0">
+      <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none">
         <path
           d="M4 8H20M4 16H20M8 4V20M16 4V20"
           stroke="#2E4054"
@@ -47,20 +43,14 @@ export const GridlockLogo: React.FC<{ compact?: boolean }> = ({ compact = false 
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="8" cy="8" r="2.2" fill="#38BDF8" />
-        <circle cx="16" cy="8" r="2" fill="#A78BFA" />
-        <circle cx="8" cy="16" r="2" fill="#22C55E" />
+        <circle cx="8" cy="8" r="2.1" fill="#38BDF8" />
+        <circle cx="16" cy="8" r="1.8" fill="#A78BFA" />
       </svg>
     </div>
     {!compact && (
-      <div className="flex flex-col leading-none">
-        <span className="text-[13px] font-bold tracking-[0.06em] text-[#E8EDF3]">
-          GRIDLOCK
-        </span>
-        <span className="text-[10px] font-mono text-[#6B7E91] tracking-wider mt-0.5">
-          MOBILITY LAB
-        </span>
-      </div>
+      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#E7EDF4]">
+        Gridlock
+      </span>
     )}
   </div>
 );
@@ -70,23 +60,20 @@ export const AppSidebar: React.FC = () => {
   const setActivePage = useAppStore((s) => s.setActivePage);
   const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
-  const setCreateModalOpen = useAppStore((s) => s.setCreateModalOpen);
-
-  const activeSim = useScenarioStore(getActiveSimulation);
   const runStatus = useScenarioStore((s) => s.runState.status);
 
   return (
     <aside
       className={clsx(
-        'h-full shrink-0 bg-[#111820] border-r border-[#263342] flex flex-col transition-[width] duration-200 z-30',
-        sidebarCollapsed ? 'w-[58px]' : 'w-[220px]'
+        'h-full shrink-0 bg-[#0D141C] border-r border-[#253341]/80 flex flex-col transition-[width] duration-200 z-30',
+        sidebarCollapsed ? 'w-[56px]' : 'w-[196px]'
       )}
     >
       {/* Brand header */}
       <div
         className={clsx(
-          'h-12 flex items-center border-b border-[#263342] shrink-0',
-          sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3.5'
+          'h-12 flex items-center shrink-0',
+          sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         )}
       >
         <button
@@ -101,7 +88,7 @@ export const AppSidebar: React.FC = () => {
           <button
             type="button"
             onClick={toggleSidebar}
-            className="p-1 text-[#8A9AAA] hover:text-[#E8EDF3] hover:bg-[#151E28] rounded transition-colors cursor-pointer"
+            className="p-1 text-[#667788] hover:text-[#E7EDF4] rounded transition-colors cursor-pointer"
             title="Collapse sidebar"
           >
             <PanelLeftClose className="w-4 h-4" />
@@ -109,30 +96,12 @@ export const AppSidebar: React.FC = () => {
         )}
       </div>
 
-      {/* Quick Create CTA */}
-      <div className={clsx('p-2.5 border-b border-[#263342]/70', sidebarCollapsed && 'px-2')}>
-        <button
-          type="button"
-          onClick={() => setCreateModalOpen(true)}
-          title="Create New Simulation"
-          className={clsx(
-            'w-full h-8 rounded bg-[#38BDF8]/12 hover:bg-[#38BDF8]/20 border border-[#38BDF8]/35 text-[#38BDF8] text-xs font-medium flex items-center transition-colors cursor-pointer',
-            sidebarCollapsed ? 'justify-center px-0' : 'justify-center gap-1.5 px-2.5'
-          )}
-        >
-          <Plus className="w-3.5 h-3.5 shrink-0" />
-          {!sidebarCollapsed && <span>New Simulation</span>}
-        </button>
-      </div>
-
-      {/* Primary navigation */}
-      <nav className="flex-1 py-2.5 px-2 space-y-0.5 overflow-y-auto" aria-label="Main navigation">
-        {!sidebarCollapsed && (
-          <div className="px-2 pb-1.5 text-[10px] font-mono uppercase tracking-wider text-[#5C6E80]">
-            Workspace
-          </div>
-        )}
-        {NAV_ITEMS.map((item) => {
+      {/* Primary workspace navigation */}
+      <nav
+        className="flex-1 pt-3 px-2.5 space-y-1 overflow-y-auto"
+        aria-label="Main navigation"
+      >
+        {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
           const isActive = activePage === item.id;
           return (
@@ -142,34 +111,29 @@ export const AppSidebar: React.FC = () => {
               onClick={() => setActivePage(item.id)}
               title={sidebarCollapsed ? item.label : undefined}
               className={clsx(
-                'w-full h-9 rounded flex items-center transition-colors relative cursor-pointer group',
+                'w-full h-8 rounded-[5px] flex items-center transition-colors relative cursor-pointer group',
                 sidebarCollapsed ? 'justify-center px-0' : 'px-2.5 gap-2.5',
                 isActive
-                  ? 'bg-[#151E28] text-[#E8EDF3] border border-[#263342]'
-                  : 'text-[#8A9AAA] hover:text-[#E8EDF3] hover:bg-[#151E28]/60 border border-transparent'
+                  ? 'bg-[#121B25] text-[#E7EDF4]'
+                  : 'text-[#91A0AF] hover:text-[#E7EDF4] hover:bg-[#121B25]/50'
               )}
             >
               {isActive && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#38BDF8]" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#38BDF8]" />
               )}
               <Icon
                 className={clsx(
-                  'w-4 h-4 shrink-0',
-                  isActive ? 'text-[#38BDF8]' : 'text-[#8A9AAA] group-hover:text-[#E8EDF3]'
+                  'w-4 h-4 shrink-0 transition-colors',
+                  isActive ? 'text-[#38BDF8]' : 'text-[#738496] group-hover:text-[#C8D4E0]'
                 )}
               />
               {!sidebarCollapsed && (
                 <span className="text-[13px] font-medium truncate">{item.label}</span>
               )}
               {!sidebarCollapsed && item.id === 'simulations' && runStatus === 'running' && (
-                <span className="ml-auto flex h-2 w-2 relative">
+                <span className="ml-auto flex h-1.5 w-1.5 relative">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#38BDF8] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#38BDF8]" />
-                </span>
-              )}
-              {!sidebarCollapsed && item.id === 'analytics' && runStatus === 'completed' && (
-                <span className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#22C55E]/15 text-[#4ADE80]">
-                  NEW
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#38BDF8]" />
                 </span>
               )}
             </button>
@@ -177,45 +141,69 @@ export const AppSidebar: React.FC = () => {
         })}
       </nav>
 
-      {/* Active session status card */}
-      <div className="p-2.5 border-t border-[#263342] bg-[#0E141C]">
-        {sidebarCollapsed ? (
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="p-1.5 text-[#8A9AAA] hover:text-[#E8EDF3] hover:bg-[#151E28] rounded transition-colors cursor-pointer"
-              title="Expand sidebar"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#8A9AAA]">
-                <Radio className="w-3 h-3 text-[#22C55E]" />
-                Active Project
-              </span>
-              <span className="text-[10px] font-mono text-[#5C6E80]">WASM-SIM</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActivePage('simulations')}
-              className="w-full text-left p-2 rounded bg-[#151E28] hover:bg-[#1B2633] border border-[#263342] transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-medium text-[#E8EDF3] truncate">
-                {activeSim.name}
-              </div>
-              <div className="flex items-center justify-between mt-1 text-[11px] text-[#8A9AAA]">
-                <span>{activeSim.cityName}</span>
-                <span className="font-mono text-[10px] text-[#38BDF8]">
-                  {activeSim.collaborators.filter((c) => c.online).length} online
-                </span>
-              </div>
-            </button>
-          </div>
+      {/* Bottom utility: Settings & User Profile */}
+      <div className="p-2.5 border-t border-[#253341]/70 space-y-1">
+        {sidebarCollapsed && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="w-full h-8 rounded-[5px] flex items-center justify-center text-[#738496] hover:text-[#E7EDF4] hover:bg-[#121B25]/60 transition-colors cursor-pointer"
+            title="Expand sidebar"
+          >
+            <PanelLeftOpen className="w-4 h-4" />
+          </button>
         )}
+
+        <button
+          type="button"
+          onClick={() => setActivePage('settings')}
+          title={sidebarCollapsed ? 'Settings' : undefined}
+          className={clsx(
+            'w-full h-8 rounded-[5px] flex items-center transition-colors relative cursor-pointer group',
+            sidebarCollapsed ? 'justify-center px-0' : 'px-2.5 gap-2.5',
+            activePage === 'settings'
+              ? 'bg-[#121B25] text-[#E7EDF4]'
+              : 'text-[#91A0AF] hover:text-[#E7EDF4] hover:bg-[#121B25]/50'
+          )}
+        >
+          {activePage === 'settings' && (
+            <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#38BDF8]" />
+          )}
+          <Settings
+            className={clsx(
+              'w-4 h-4 shrink-0',
+              activePage === 'settings'
+                ? 'text-[#38BDF8]'
+                : 'text-[#738496] group-hover:text-[#C8D4E0]'
+            )}
+          />
+          {!sidebarCollapsed && (
+            <span className="text-[13px] font-medium truncate">Settings</span>
+          )}
+        </button>
+
+        {/* Minimal user profile row */}
+        <div
+          className={clsx(
+            'pt-1.5 mt-1 border-t border-[#253341]/50 flex items-center',
+            sidebarCollapsed ? 'justify-center py-1' : 'px-2 py-1.5 gap-2.5'
+          )}
+          title="Arjun Sharma — Urban Mobility Planner"
+        >
+          <div className="w-6 h-6 rounded-full bg-[#182330] border border-[#253341] flex items-center justify-center text-[10px] font-medium text-[#E7EDF4] shrink-0">
+            AS
+          </div>
+          {!sidebarCollapsed && (
+            <div className="min-w-0 leading-tight">
+              <div className="text-[12px] font-medium text-[#E7EDF4] truncate">
+                Arjun Sharma
+              </div>
+              <div className="text-[11px] text-[#738496] truncate">
+                Mobility Planner
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );

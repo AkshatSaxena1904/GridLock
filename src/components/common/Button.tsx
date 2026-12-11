@@ -14,21 +14,21 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#38BDF8] text-[#07111A] hover:bg-[#58C9FA] active:bg-[#22B0EE] font-semibold border border-[#38BDF8]',
+    'bg-[#38BDF8] text-[#08121B] hover:bg-[#57C9FA] active:bg-[#22B0EE] font-medium border border-[#38BDF8]',
   secondary:
-    'bg-[#151E28] text-[#E8EDF3] hover:bg-[#1C2836] active:bg-[#111820] border border-[#263342] hover:border-[#36495E] font-medium',
+    'bg-[#121B25] text-[#E7EDF4] hover:bg-[#182330] active:bg-[#0D141C] border border-[#253341] hover:border-[#34475B] font-medium',
   ghost:
-    'bg-transparent text-[#8A9AAA] hover:text-[#E8EDF3] hover:bg-[#151E28] border border-transparent font-medium',
+    'bg-transparent text-[#91A0AF] hover:text-[#E7EDF4] hover:bg-[#121B25] border border-transparent font-medium',
   danger:
-    'bg-[#EF4444]/15 text-[#FCA5A5] hover:bg-[#EF4444]/25 border border-[#EF4444]/40 font-medium',
+    'bg-[#EF4444]/12 text-[#FCA5A5] hover:bg-[#EF4444]/20 border border-[#EF4444]/35 font-medium',
   'accent-outline':
-    'bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20 border border-[#38BDF8]/40 font-medium',
+    'bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/18 border border-[#38BDF8]/35 font-medium',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  xs: 'h-7 px-2.5 text-[11px] gap-1.5 rounded',
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded',
-  md: 'h-9 px-3.5 text-[13px] gap-2 rounded-md',
+  xs: 'h-7 px-2.5 text-[11px] gap-1.5 rounded-[5px]',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-[5px]',
+  md: 'h-9 px-4 text-[13px] gap-2 rounded-[6px]',
 };
 
 export const Button: React.FC<ButtonProps> = ({

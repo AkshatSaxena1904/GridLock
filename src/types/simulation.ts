@@ -60,7 +60,7 @@ export interface Scenario {
   cachedMetrics?: TrafficMetrics;
 }
 
-export type SimulationStatus = 'ready' | 'running' | 'completed' | 'draft';
+export type SimulationStatus = 'ready' | 'in_progress' | 'running' | 'completed' | 'draft';
 
 export interface CollaboratorPresence {
   id: string;
@@ -75,12 +75,15 @@ export interface CollaboratorPresence {
 export interface CityNetwork {
   cityId: string;
   cityName: string;
+  state: string;
   country: string;
+  availability: 'Available' | 'Sample Network';
   center: Coordinate;
   zoom: number;
   pitch: number;
   bearing: number;
   bounds: [Coordinate, Coordinate];
+  /** Mock count of mapped road segments until live Overpass OSM sync is connected */
   totalRoadsMapped: number;
   roads: Road[];
   intersections: Intersection[];
@@ -94,11 +97,15 @@ export interface Simulation {
   id: string;
   name: string;
   description: string;
+  /** Short intervention headline shown in compact Overview rows */
+  interventionSummary: string;
   cityId: string;
   cityName: string;
+  locality: string;
   regionLabel: string;
   owner: string;
   ownerRole: string;
+  /** Formatted in Indian DD MMM YYYY convention */
   lastModified: string;
   status: SimulationStatus;
   scenarioCount: number;

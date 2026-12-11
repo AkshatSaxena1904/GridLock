@@ -35,7 +35,7 @@ export const Analytics: React.FC = () => {
   const runState = useScenarioStore((s) => s.runState);
   const selectTarget = useScenarioStore((s) => s.selectTarget);
 
-  const network = CITY_NETWORKS[activeSim.cityId] ?? CITY_NETWORKS['bengaluru-cbd'];
+  const network = CITY_NETWORKS[activeSim.cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
   const modifications = getActiveModifications(activeSim);
   const activeScenario = activeSim.scenarios.find(
     (sc) => sc.id === activeSim.activeScenarioId

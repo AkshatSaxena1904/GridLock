@@ -22,14 +22,14 @@ export const ExploreMap: React.FC = () => {
   const selectTarget = useScenarioStore((s) => s.selectTarget);
   const setCreateModalOpen = useAppStore((s) => s.setCreateModalOpen);
 
-  const [cityId, setCityId] = useState('bengaluru-cbd');
+  const [cityId, setCityId] = useState('hyderabad-hitec');
   const [searchQuery, setSearchQuery] = useState('');
   const [localSelected, setLocalSelected] = useState<{
     type: 'road' | 'intersection';
     id: string;
-  } | null>({ type: 'road', id: 'blr-mg-road-east' });
+  } | null>({ type: 'road', id: 'hyd-hitec-main' });
 
-  const network = CITY_NETWORKS[cityId] ?? CITY_NETWORKS['bengaluru-cbd'];
+  const network = CITY_NETWORKS[cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
 
   const baseline = useMemo(
     () => computeNetworkState(network, [], 510, false),

@@ -1,22 +1,44 @@
 import React from 'react';
-import {
-  Plus,
-  ArrowUpRight,
-  Network,
-  GitBranch,
-  MapPin,
-  Users,
-  Clock,
-  Layers,
-  Activity,
-} from 'lucide-react';
+import { Plus, Map, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { AVAILABLE_CITIES } from '../data/mockTrafficData';
+import { AVAILABLE_CITIES, CITY_NETWORKS } from '../data/mockTrafficData';
 import { useAppStore } from '../store/useAppStore';
 import { useScenarioStore } from '../store/useScenarioStore';
+import type { SimulationStatus } from '../types/simulation';
 import { Button } from '../components/common/Button';
-import { Badge } from '../components/common/Badge';
+import { CityMapThumbnail } from '../components/map/CityMapThumbnail';
 import { formatNumber } from '../utils/formatters';
+
+const STATUS_DISPLAY: Record<
+  SimulationStatus,
+  { label: string; dotColor: string; textColor: string }
+> = {
+  ready: {
+    label: 'Ready',
+    dotColor: '#38BDF8',
+    textColor: '#91D8FA',
+  },
+  in_progress: {
+    label: 'In progress',
+    dotColor: '#F59E0B',
+    textColor: '#F6C167',
+  },
+  running: {
+    label: 'Running',
+    dotColor: '#38BDF8',
+    textColor: '#91D8FA',
+  },
+  completed: {
+    label: 'Completed',
+    dotColor: '#22C55E',
+    textColor: '#6EE79E',
+  },
+  draft: {
+    label: 'Draft',
+    dotColor: '#738496',
+    textColor: '#91A0AF',
+  },
+};
 
 export const Dashboard: React.FC = () => {
   const setActivePage = useAppStore((s) => s.setActivePage);
@@ -25,41 +47,23 @@ export const Dashboard: React.FC = () => {
   const selectSimulation = useScenarioStore((s) => s.selectSimulation);
   const createSimulation = useScenarioStore((s) => s.createSimulation);
 
-  const totalScenarios = simulations.reduce((s, sim) => s + sim.scenarios.length, 0);
-  const totalRoadsMapped = AVAILABLE_CITIES.reduce((s, c) => s + c.totalRoadsMapped, 0);
-  const activeCollabSessions = simulations.filter((sim) =>
+  const totalScenarios = simulations.reduce((sum, sim) => sum + sim.scenarios.length, 0);
+  const totalRoadSegments = AVAILABLE_CITIES.reduce(
+    (sum, city) => sum + city.totalRoadsMapped,
+    0
+  );
+  const collaborativeSessions = simulations.filter((sim) =>
     sim.collaborators.some((c) => c.online)
   ).length;
 
-  const quickStats = [
+  const stats = [
+    { label: 'Active simulations', value: String(simulations.length) },
+    { label: 'Scenarios created', value: String(totalScenarios) },
     {
-      label: 'Active Simulations',
-      value: String(simulations.length),
-      sub: 'Across 4 Indian metro networks',
-      icon: Network,
-      accent: '#38BDF8',
+      label: 'Road segments mapped (mock)',
+      value: `${formatNumber(totalRoadSegments)}`,
     },
-    {
-      label: 'Scenarios Created',
-      value: String(totalScenarios),
-      sub: 'Baseline & policy branches',
-      icon: GitBranch,
-      accent: '#A78BFA',
-    },
-    {
-      label: 'Total Roads Mapped',
-      value: formatNumber(totalRoadsMapped),
-      sub: 'OSM ways indexed',
-      icon: Layers,
-      accent: '#22C55E',
-    },
-    {
-      label: 'Collaborative Sessions',
-      value: String(activeCollabSessions),
-      sub: 'Yjs live rooms ready',
-      icon: Users,
-      accent: '#F59E0B',
-    },
+    { label: 'Collaborative sessions', value: String(collaborativeSessions) },
   ];
 
   const handleOpenSimulation = (simId: string) => {
@@ -73,47 +77,40 @@ export const Dashboard: React.FC = () => {
       handleOpenSimulation(existing.id);
     } else {
       createSimulation({
-        name: `${cityName} Mobility Baseline Study`,
+        name: `${cityName} — Corridor Traffic Study`,
         cityId,
-        description: `Exploratory urban traffic simulation for ${cityName}.`,
-        scenarioName: 'Scenario A: Transit Priority',
-        tags: [cityName, 'Baseline'],
+        description: `Dedicated bus priority and junction optimization study for ${cityName}.`,
+        scenarioName: 'Scenario A: Bus Priority & Junction Sync',
+        tags: ['Bus Priority', cityName],
       });
       setActivePage('simulations');
     }
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#0B0F14]">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-7 py-6 space-y-6">
-        {/* Welcome / Command Hero */}
+    <div className="h-full overflow-y-auto bg-[#0B1016]">
+      <div className="max-w-[1160px] mx-auto px-6 sm:px-10 py-10 sm:py-12 space-y-12">
+        {/* Minimalist Open Hero Section */}
         <motion.section
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="p-5 rounded-md bg-[#111820] border border-[#263342] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="space-y-6 max-w-2xl"
         >
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#38BDF8]">
-              <Activity className="w-3.5 h-3.5" />
-              <span>Collaborative Urban Traffic Sandbox</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-semibold text-[#E8EDF3] tracking-tight">
-              What happens to your city if you redesign a corridor?
+          <div className="space-y-2.5">
+            <h1 className="text-[28px] sm:text-[34px] font-semibold text-[#E7EDF4] tracking-[-0.025em] leading-[1.15]">
+              Understand your city&apos;s traffic.
             </h1>
-            <p className="text-xs sm:text-[13px] text-[#8A9AAA] leading-relaxed">
-              Test dedicated bus lanes, road closures, speed calming, and signal retiming on real OpenStreetMap networks. Compare baseline congestion against proposed interventions before pouring concrete.
+            <p className="text-[16px] sm:text-[18px] font-normal text-[#C2CEDB] tracking-[-0.01em] leading-snug">
+              Experiment with better streets. See the impact before implementation.
+            </p>
+            <p className="text-[14px] text-[#91A0AF] leading-relaxed pt-1 max-w-xl">
+              Explore Indian road networks, test bus lanes, pedestrian zones and traffic
+              interventions, and understand how they affect everyday mobility.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => setActivePage('explore')}
-              leftIcon={<MapPin className="w-4 h-4 text-[#8A9AAA]" />}
-            >
-              Explore Road Network
-            </Button>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button
               variant="primary"
               size="md"
@@ -122,201 +119,181 @@ export const Dashboard: React.FC = () => {
             >
               Create New Simulation
             </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setActivePage('explore')}
+              leftIcon={<Map className="w-4 h-4 text-[#91A0AF]" />}
+            >
+              Explore City Map
+            </Button>
           </div>
         </motion.section>
 
-        {/* Quick Statistics Strip */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          {quickStats.map((stat) => {
-            const Icon = stat.icon;
-            return (
+        {/* Compact Horizontal Statistics Strip */}
+        <section
+          aria-label="Workspace statistics"
+          className="border-y border-[#253341]/80 py-5"
+        >
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-5 md:gap-y-0 md:divide-x md:divide-[#253341]/80">
+            {stats.map((stat, idx) => (
               <div
                 key={stat.label}
-                className="p-4 rounded bg-[#151E28] border border-[#263342] flex items-start justify-between gap-3"
+                className={idx === 0 ? 'md:pr-6' : 'md:px-6'}
               >
-                <div>
-                  <div className="text-[11px] font-medium text-[#8A9AAA]">{stat.label}</div>
-                  <div className="text-2xl font-bold font-mono text-[#E8EDF3] tabular-nums mt-1">
-                    {stat.value}
-                  </div>
-                  <div className="text-[11px] text-[#6B7E91] mt-1">{stat.sub}</div>
+                <div className="text-[22px] font-semibold font-mono text-[#E7EDF4] tabular-nums tracking-tight leading-none">
+                  {stat.value}
                 </div>
-                <div
-                  className="p-2 rounded bg-[#0E141C] border border-[#263342]"
-                  style={{ color: stat.accent }}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
+                <div className="text-[12px] text-[#91A0AF] mt-2">{stat.label}</div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </section>
 
-        {/* Recent Simulations */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-[#E8EDF3]">Recent Simulations</h2>
-              <p className="text-xs text-[#8A9AAA]">
-                Select any project to launch its interactive GIS simulation workspace.
-              </p>
-            </div>
-            <span className="text-[11px] font-mono text-[#6B7E91]">
-              {simulations.length} PROJECTS
-            </span>
+        {/* Recent Simulations — Clean Compact List */}
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[15px] font-semibold text-[#E7EDF4] tracking-[-0.01em]">
+              Recent simulations
+            </h2>
+            <button
+              type="button"
+              onClick={() => setActivePage('simulations')}
+              className="text-[12px] text-[#91A0AF] hover:text-[#38BDF8] transition-colors cursor-pointer"
+            >
+              Open workspace
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div className="border-t border-[#253341]/80 divide-y divide-[#253341]/60">
             {simulations.map((sim) => {
-              const onlineCount = sim.collaborators.filter((c) => c.online).length;
-              const modCount = sim.scenarios
-                .filter((s) => !s.isBaseline)
-                .reduce((acc, s) => acc + s.modifications.length, 0);
-
+              const status = STATUS_DISPLAY[sim.status] ?? STATUS_DISPLAY.draft;
               return (
                 <div
                   key={sim.id}
-                  onClick={() => handleOpenSimulation(sim.id)}
                   role="button"
                   tabIndex={0}
+                  onClick={() => handleOpenSimulation(sim.id)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') handleOpenSimulation(sim.id);
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleOpenSimulation(sim.id);
+                    }
                   }}
-                  className="group p-4 rounded bg-[#151E28] hover:bg-[#192430] border border-[#263342] hover:border-[#38BDF8]/55 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+                  className="group -mx-3 px-3 py-3.5 rounded-[6px] hover:bg-[#121B25] transition-colors cursor-pointer grid grid-cols-1 md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.15fr)_auto_auto_auto_auto] items-center gap-y-2 md:gap-x-5"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-[11px] font-mono text-[#38BDF8]">
-                          <MapPin className="w-3 h-3 shrink-0" />
-                          <span>{sim.cityName}</span>
-                          <span className="text-[#263342]">/</span>
-                          <span className="text-[#8A9AAA] truncate">{sim.regionLabel}</span>
-                        </div>
-                        <h3 className="text-sm font-semibold text-[#E8EDF3] group-hover:text-[#38BDF8] transition-colors mt-1 truncate">
-                          {sim.name}
-                        </h3>
-                      </div>
-
-                      <Badge
-                        tone={
-                          sim.status === 'completed'
-                            ? 'success'
-                            : sim.status === 'ready'
-                              ? 'accent'
-                              : 'neutral'
-                        }
-                        dot
-                      >
-                        {sim.status === 'completed'
-                          ? 'Completed'
-                          : sim.status === 'ready'
-                            ? 'Ready'
-                            : 'Draft'}
-                      </Badge>
+                  {/* Project name & intervention */}
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-medium text-[#E7EDF4] group-hover:text-[#38BDF8] transition-colors truncate">
+                      {sim.name}
                     </div>
-
-                    <p className="text-xs text-[#8A9AAA] line-clamp-2 leading-relaxed">
-                      {sim.description}
-                    </p>
-
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {sim.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2 py-0.5 rounded bg-[#0E141C] border border-[#263342] text-[10px] font-mono text-[#8A9AAA]"
-                        >
-                          {tag}
-                        </span>
-                      ))}
+                    <div className="text-[12px] text-[#91A0AF] truncate mt-0.5">
+                      {sim.interventionSummary}
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[#263342]/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8A9AAA]">
-                    <div className="flex items-center gap-3">
-                      <span>
-                        Owner: <strong className="text-[#E8EDF3] font-medium">{sim.owner}</strong>
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#6B7E91]">
-                        <Clock className="w-3 h-3" />
-                        {sim.lastModified}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 font-mono text-[11px]">
-                      <span className="text-[#E8EDF3]">{sim.scenarios.length} scenarios</span>
-                      <span className="text-[#6B7E91]">·</span>
-                      <span className="text-[#A78BFA]">{modCount} edits</span>
-                      {onlineCount > 0 && (
-                        <span className="text-[#22C55E] hidden sm:inline">
-                          · {onlineCount} live
-                        </span>
-                      )}
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#38BDF8] opacity-75 group-hover:opacity-100" />
-                    </div>
+                  {/* City and locality */}
+                  <div className="text-[13px] text-[#91A0AF] truncate">
+                    {sim.locality}
                   </div>
+
+                  {/* Number of scenarios */}
+                  <div className="text-[12px] text-[#91A0AF] tabular-nums whitespace-nowrap md:text-right">
+                    {sim.scenarios.length}{' '}
+                    {sim.scenarios.length === 1 ? 'scenario' : 'scenarios'}
+                  </div>
+
+                  {/* Last updated date (DD MMM YYYY) */}
+                  <div className="text-[12px] font-mono text-[#738496] tabular-nums whitespace-nowrap md:w-[92px] md:text-right">
+                    {sim.lastModified}
+                  </div>
+
+                  {/* Status indicator */}
+                  <div className="inline-flex items-center gap-1.5 text-[12px] whitespace-nowrap md:w-[96px]">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: status.dotColor }}
+                    />
+                    <span style={{ color: status.textColor }}>{status.label}</span>
+                  </div>
+
+                  {/* Subtle chevron */}
+                  <ChevronRight className="w-4 h-4 text-[#5F7184] group-hover:text-[#E7EDF4] transition-colors hidden md:block shrink-0" />
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* Available City Projects (OSM Graphs) */}
-        <section className="space-y-3 pb-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-[#E8EDF3]">Available Indian City Networks</h2>
-              <p className="text-xs text-[#8A9AAA]">
-                Pre-calibrated OpenStreetMap road topologies ready for scenario branching.
-              </p>
-            </div>
-            <span className="text-[11px] font-mono text-[#6B7E91]">OVERPASS SNAPSHOTS</span>
+        {/* Available City Networks */}
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+            <h2 className="text-[15px] font-semibold text-[#E7EDF4] tracking-[-0.01em]">
+              Available city networks
+            </h2>
+            <p className="text-[12px] text-[#738496]">
+              Sample OpenStreetMap road networks · Mixed Indian traffic profiles
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            {AVAILABLE_CITIES.map((city) => (
-              <div
-                key={city.cityId}
-                className="p-3.5 rounded bg-[#111820] border border-[#263342] hover:border-[#36495E] transition-colors flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#E8EDF3]">{city.cityName}</span>
-                    <span className="text-[10px] font-mono text-[#22C55E] bg-[#22C55E]/10 px-1.5 py-0.5 rounded">
-                      OSM READY
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[#6B7E91] mt-0.5">{city.country}</div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="p-2 rounded bg-[#0B0F14] border border-[#263342]/70">
-                      <div className="text-[10px] text-[#6B7E91]">Mapped Ways</div>
-                      <div className="font-mono font-semibold text-[#E8EDF3] tabular-nums">
-                        {formatNumber(city.totalRoadsMapped)}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-[#0B0F14] border border-[#263342]/70">
-                      <div className="text-[10px] text-[#6B7E91]">Signals / Bus</div>
-                      <div className="font-mono font-semibold text-[#E8EDF3] tabular-nums">
-                        {city.signalizedNodes} / {city.busRoutes}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  fullWidth
-                  rightIcon={<ArrowUpRight className="w-3.5 h-3.5" />}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {AVAILABLE_CITIES.map((city) => {
+              const network = CITY_NETWORKS[city.cityId];
+              return (
+                <button
+                  key={city.cityId}
+                  type="button"
                   onClick={() => handleLaunchCity(city.cityId, city.cityName)}
+                  className="group text-left rounded-[6px] bg-[#121B25] hover:bg-[#182330] border border-[#253341]/80 hover:border-[#34475B] transition-colors overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8]"
                 >
-                  Open {city.cityName} Workspace
-                </Button>
-              </div>
-            ))}
+                  {network && <CityMapThumbnail network={network} />}
+
+                  <div className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-[14px] font-medium text-[#E7EDF4] group-hover:text-[#38BDF8] transition-colors">
+                          {city.cityName}
+                        </div>
+                        <div className="text-[12px] text-[#91A0AF] mt-0.5">
+                          {city.state}
+                        </div>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-[#5F7184] group-hover:text-[#38BDF8] transition-colors shrink-0 mt-0.5" />
+                    </div>
+
+                    <div className="pt-2 border-t border-[#253341]/60 flex items-center justify-between gap-2 text-[12px]">
+                      <span className="text-[#91A0AF] tabular-nums">
+                        ~{formatNumber(city.totalRoadsMapped)} segments{' '}
+                        <span className="text-[#667788]">(mock)</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#91A0AF]">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{
+                            backgroundColor:
+                              city.availability === 'Available' ? '#22C55E' : '#38BDF8',
+                          }}
+                        />
+                        {city.availability}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
+
+        {/* Quiet Indian Traffic Modeling Scope Footer */}
+        <footer className="pt-4 border-t border-[#253341]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-[#738496]">
+          <span>
+            Models mixed Indian road users: two-wheelers, auto-rickshaws, cars, city buses,
+            metro feeders, commercial vehicles, cyclists and pedestrians.
+          </span>
+          <span className="shrink-0 font-mono text-[11px] text-[#5F7184]">
+            Units: km · m · km/h · IST
+          </span>
+        </footer>
       </div>
     </div>
   );

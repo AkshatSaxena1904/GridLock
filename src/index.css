@@ -2,15 +2,17 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 @theme {
-  --color-bg-main: #0B0F14;
-  --color-bg-secondary: #111820;
-  --color-bg-panel: #151E28;
-  --color-bg-elevated: #1B2633;
-  --color-border-subtle: #263342;
-  --color-border-strong: #334457;
-  --color-text-primary: #E8EDF3;
-  --color-text-secondary: #8A9AAA;
-  --color-text-muted: #5C6E80;
+  --color-bg-main: #0B1016;
+  --color-bg-sidebar: #0D141C;
+  --color-bg-secondary: #0D141C;
+  --color-bg-surface: #121B25;
+  --color-bg-panel: #121B25;
+  --color-bg-elevated: #182330;
+  --color-border-subtle: #253341;
+  --color-border-strong: #324456;
+  --color-text-primary: #E7EDF4;
+  --color-text-secondary: #91A0AF;
+  --color-text-muted: #5F7184;
   --color-accent: #38BDF8;
   --color-bus: #A78BFA;
   --color-congestion-low: #22C55E;
@@ -28,14 +30,14 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #0B0F14;
-    color: #E8EDF3;
+    background-color: #0B1016;
+    color: #E7EDF4;
     font-family: var(--font-sans);
     overflow-x: hidden;
   }
 
   * {
-    border-color: #263342;
+    border-color: #253341;
   }
 }
 
@@ -43,50 +45,50 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom thin GIS scrollbars */
+/* Subtle dark scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0F14;
+  background: #0B1016;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #263342;
+  background: #253341;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #36495E;
+  background: #334658;
 }
 
-/* MapLibre overrides for dark GIS aesthetic */
+/* MapLibre dark GIS styling */
 .maplibregl-ctrl-attrib {
-  background: rgba(11, 15, 20, 0.78) !important;
-  color: #8A9AAA !important;
+  background: rgba(11, 16, 22, 0.78) !important;
+  color: #91A0AF !important;
   font-size: 10px !important;
   padding: 2px 6px !important;
   border-top-left-radius: 4px;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: #8A9AAA !important;
+  color: #91A0AF !important;
 }
 
 .maplibregl-popup-content {
-  background: #151E28 !important;
-  color: #E8EDF3 !important;
-  border: 1px solid #263342 !important;
+  background: #121B25 !important;
+  color: #E7EDF4 !important;
+  border: 1px solid #253341 !important;
   border-radius: 6px !important;
   padding: 8px 10px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
   font-family: var(--font-sans) !important;
 }
 
 .maplibregl-popup-tip {
-  border-top-color: #151E28 !important;
+  border-top-color: #121B25 !important;
 }
 
 /* Range slider styling */
@@ -95,7 +97,7 @@ input[type="range"].gis-slider {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: #263342;
+  background: #253341;
   outline: none;
 }
 
@@ -106,7 +108,7 @@ input[type="range"].gis-slider::-webkit-slider-thumb {
   height: 12px;
   border-radius: 2px;
   background: #38BDF8;
-  border: 1px solid #0B0F14;
+  border: 1px solid #0B1016;
   cursor: pointer;
 }
 
@@ -115,6 +117,6 @@ input[type="range"].gis-slider::-moz-range-thumb {
   height: 12px;
   border-radius: 2px;
   background: #38BDF8;
-  border: 1px solid #0B0F14;
+  border: 1px solid #0B1016;
   cursor: pointer;
 }

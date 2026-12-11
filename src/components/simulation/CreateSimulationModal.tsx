@@ -14,18 +14,18 @@ export const CreateSimulationModal: React.FC = () => {
   const createSimulation = useScenarioStore((s) => s.createSimulation);
 
   const [name, setName] = useState('');
-  const [cityId, setCityId] = useState('bengaluru-cbd');
+  const [cityId, setCityId] = useState('hyderabad-hitec');
   const [scenarioName, setScenarioName] = useState('Scenario A: Proposed Intervention');
   const [description, setDescription] = useState('');
-  const [selectedTags, setSelectedTags] = useState<string[]>(['BMTC/BEST BRT', 'Peak Decongestion']);
+  const [selectedTags, setSelectedTags] = useState<string[]>(['Bus Priority', 'Junction Redesign']);
 
   const presetTags = [
-    'BMTC/BEST BRT',
-    'Pedestrianization',
-    'Signal TSP',
-    'Peak Decongestion',
-    '30 km/h Safe Zone',
-    'IT Corridor',
+    'Bus Priority',
+    'Footpath Upgrade',
+    'Pedestrian Zone',
+    'Signal Retiming',
+    'Junction Redesign',
+    'Two-Wheeler & Auto Bays',
   ];
 
   const toggleTag = (tag: string) => {
@@ -86,7 +86,7 @@ export const CreateSimulationModal: React.FC = () => {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., Outer Ring Road BMTC Bus Lane & Trinity Signal Sync"
+            placeholder="e.g., Madhapur Bus Priority & Cyber Towers Signal Sync"
             className="w-full h-9 px-3 bg-[#0B0F14] border border-[#263342] rounded text-xs text-[#E8EDF3] placeholder-[#5C6E80] focus:outline-none focus:border-[#38BDF8]"
           />
         </div>
@@ -95,7 +95,7 @@ export const CreateSimulationModal: React.FC = () => {
           <label className="block text-xs font-medium text-[#E8EDF3] mb-1.5">
             Target City Network (OSM Road Graph)
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {AVAILABLE_CITIES.map((city) => {
               const active = city.cityId === cityId;
               return (
@@ -103,34 +103,34 @@ export const CreateSimulationModal: React.FC = () => {
                   key={city.cityId}
                   type="button"
                   onClick={() => setCityId(city.cityId)}
-                  className={`p-2.5 rounded border text-left transition-colors cursor-pointer ${
+                  className={`p-2.5 rounded-[5px] border text-left transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#38BDF8]/10 border-[#38BDF8] text-[#E8EDF3]'
-                      : 'bg-[#0B0F14] border-[#263342] text-[#8A9AAA] hover:border-[#36495E]'
+                      ? 'bg-[#38BDF8]/10 border-[#38BDF8] text-[#E7EDF4]'
+                      : 'bg-[#0B1016] border-[#253341] text-[#91A0AF] hover:border-[#34475B]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#E8EDF3] flex items-center gap-1.5">
-                      <MapPin className={`w-3.5 h-3.5 ${active ? 'text-[#38BDF8]' : 'text-[#5C6E80]'}`} />
+                  <div className="flex items-center gap-1.5">
+                    <MapPin className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#38BDF8]' : 'text-[#5F7184]'}`} />
+                    <span className="text-xs font-medium text-[#E7EDF4] truncate">
                       {city.cityName}
                     </span>
-                    <span className="text-[10px] font-mono text-[#5C6E80]">
-                      {formatNumber(city.totalRoadsMapped)} ways
-                    </span>
                   </div>
-                  <div className="text-[11px] text-[#8A9AAA] mt-1">
-                    {city.corridorsTracked} priority corridors · {city.signalizedNodes} signals
+                  <div className="text-[11px] text-[#91A0AF] mt-1 truncate">
+                    {city.state}
+                  </div>
+                  <div className="text-[10px] font-mono text-[#667788] mt-1">
+                    ~{formatNumber(city.totalRoadsMapped)} segs
                   </div>
                 </button>
               );
             })}
           </div>
-          <div className="mt-2 px-2.5 py-1.5 rounded bg-[#0B0F14] border border-[#263342]/70 flex items-center justify-between text-[11px] text-[#8A9AAA]">
+          <div className="mt-2 px-2.5 py-1.5 rounded-[5px] bg-[#0B1016] border border-[#253341]/70 flex items-center justify-between text-[11px] text-[#91A0AF]">
             <span className="inline-flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
-              Overpass OSM Snapshot: {selectedCity.cityName}, {selectedCity.country}
+              Sample Network: {selectedCity.cityName}, {selectedCity.state}
             </span>
-            <span className="font-mono text-[10px] text-[#22C55E]">CALIBRATED</span>
+            <span className="text-[11px] text-[#22C55E]">{selectedCity.availability}</span>
           </div>
         </div>
 
@@ -150,8 +150,8 @@ export const CreateSimulationModal: React.FC = () => {
             <label className="block text-xs font-medium text-[#E8EDF3] mb-1.5">
               Baseline Calibration
             </label>
-            <div className="h-9 px-3 bg-[#0B0F14] border border-[#263342] rounded flex items-center justify-between text-xs text-[#8A9AAA]">
-              <span>Weekday AM/PM Peak</span>
+            <div className="h-9 px-3 bg-[#0B1016] border border-[#253341] rounded flex items-center justify-between text-xs text-[#91A0AF]">
+              <span>Weekday Peak (IST)</span>
               <span className="font-mono text-[10px] text-[#38BDF8]">06:00–22:00</span>
             </div>
           </div>

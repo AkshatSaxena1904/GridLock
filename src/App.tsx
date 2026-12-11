@@ -13,7 +13,7 @@ export const App: React.FC = () => {
   const activePage = useAppStore((s) => s.activePage);
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden bg-[#0B0F14] text-[#E8EDF3]">
+    <div className="h-screen w-screen flex overflow-hidden bg-[#0B1016] text-[#E7EDF4]">
       <AppSidebar />
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Topbar />

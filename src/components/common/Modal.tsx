@@ -52,29 +52,29 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 6 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className={`relative z-10 w-full ${maxWidthClass} bg-[#111820] border border-[#263342] rounded-md shadow-2xl overflow-hidden`}
+            className={`relative z-10 w-full ${maxWidthClass} bg-[#0D141C] border border-[#253341] rounded-[6px] shadow-2xl overflow-hidden`}
           >
-            <div className="flex items-start justify-between px-5 py-4 border-b border-[#263342] bg-[#151E28]">
+            <div className="flex items-start justify-between px-5 py-4 border-b border-[#253341] bg-[#121B25]">
               <div>
-                <h2 id="modal-title" className="text-sm font-semibold text-[#E8EDF3] tracking-tight">
+                <h2 id="modal-title" className="text-sm font-semibold text-[#E7EDF4] tracking-tight">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="text-xs text-[#8A9AAA] mt-0.5">{subtitle}</p>
+                  <p className="text-xs text-[#91A0AF] mt-0.5">{subtitle}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="p-1 text-[#8A9AAA] hover:text-[#E8EDF3] hover:bg-[#1B2633] rounded transition-colors cursor-pointer"
+                className="p-1 text-[#91A0AF] hover:text-[#E7EDF4] hover:bg-[#182330] rounded transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="px-5 py-4 max-h-[75vh] overflow-y-auto">{children}</div>
             {footer && (
-              <div className="px-5 py-3 border-t border-[#263342] bg-[#0F151D] flex items-center justify-end gap-2">
+              <div className="px-5 py-3 border-t border-[#253341] bg-[#0B1016] flex items-center justify-end gap-2">
                 {footer}
               </div>
             )}
