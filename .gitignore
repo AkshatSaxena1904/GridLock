@@ -1,0 +1,63 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Frontend build outputs (Vite / TypeScript)
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+*.local
+
+# Environment & secrets (Frontend & Backend)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backend (Node.js / Fastify / API)
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.cache/
+tmp/
+temp/
+uploads/
+
+# Database & Spatial Data (PostgreSQL / PostGIS / OSM extracts)
+pgdata/
+*.sql.gz
+*.dump
+*.osm
+*.osm.pbf
+*.mbtiles
+
+# Rust / WebAssembly simulation engine
+target/
+pkg/
+wasm-pack.log
+
+# Testing & coverage
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Containers & local orchestration
+.docker/
+docker-compose.override.yml
+
+# Editors & OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
