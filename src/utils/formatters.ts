@@ -1,4 +1,5 @@
-import type { CongestionLevel, RoadType } from '../types/traffic';
+import type { CongestionLevel, LevelOfService, RoadType } from '../types/traffic';
+import type { ReviewStage } from '../types/project';
 
 export function formatTimeOfDay(minutesFromMidnight: number): string {
   const clamped = Math.max(0, Math.min(1439, Math.round(minutesFromMidnight)));
@@ -9,11 +10,11 @@ export function formatTimeOfDay(minutesFromMidnight: number): string {
 
 export function formatTimePeriodLabel(minutesFromMidnight: number): string {
   const hour = minutesFromMidnight / 60;
-  if (hour >= 7 && hour < 9.5) return 'AM Peak';
-  if (hour >= 9.5 && hour < 15.5) return 'Midday';
-  if (hour >= 15.5 && hour < 19) return 'PM Peak';
-  if (hour >= 19) return 'Evening';
-  return 'Early AM';
+  if (hour >= 8 && hour < 11) return 'AM Peak (IST)';
+  if (hour >= 11 && hour < 16.5) return 'Midday (IST)';
+  if (hour >= 16.5 && hour < 20.5) return 'PM Peak (IST)';
+  if (hour >= 20.5) return 'Evening (IST)';
+  return 'Early AM (IST)';
 }
 
 export function formatIndianDate(date: Date): string {
@@ -37,11 +38,29 @@ export function formatIndianDate(date: Date): string {
   return `${dd} ${mmm} ${yyyy}`;
 }
 
+export function formatIndianDateTimeIst(date: Date): string {
+  const d = formatIndianDate(date);
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${d}, ${hh}:${mm} IST`;
+}
+
 export function formatNumber(value: number, decimals = 0): string {
   return new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
+}
+
+export function formatInrCrore(crore: number): string {
+  return `₹${crore.toFixed(1)} Cr`;
+}
+
+export function formatInrLakhs(lakhs: number): string {
+  if (lakhs >= 100) {
+    return `₹${(lakhs / 100).toFixed(2)} Cr`;
+  }
+  return `₹${Math.round(lakhs)} L`;
 }
 
 export function formatDelta(value: number, suffix = '%', decimals = 1): string {
@@ -52,9 +71,13 @@ export function formatDelta(value: number, suffix = '%', decimals = 1): string {
 export function formatRoadType(type: RoadType): string {
   switch (type) {
     case 'arterial':
-      return 'Primary Arterial';
+      return 'Arterial Road';
+    case 'ring_road':
+      return 'Ring Road / ORR';
     case 'boulevard':
-      return 'Urban Boulevard';
+      return 'Major Corridor';
+    case 'flyover':
+      return 'Flyover / Elevated';
     case 'collector':
       return 'Collector Street';
     case 'transit_corridor':
@@ -82,7 +105,7 @@ export function getCongestionColor(level: CongestionLevel): string {
 export function getCongestionLabel(level: CongestionLevel): string {
   switch (level) {
     case 'low':
-      return 'Free Flow';
+      return 'Free flow';
     case 'medium':
       return 'Moderate';
     case 'high':
@@ -90,7 +113,7 @@ export function getCongestionLabel(level: CongestionLevel): string {
     case 'severe':
       return 'Gridlock';
     case 'closed':
-      return 'Closed';
+      return 'Restricted';
   }
 }
 
@@ -100,4 +123,32 @@ export function getCongestionLevel(score: number, isClosed = false): CongestionL
   if (score < 0.72) return 'medium';
   if (score < 0.9) return 'high';
   return 'severe';
+}
+
+export function getLevelOfService(vcRatio: number, isClosed = false): LevelOfService {
+  if (isClosed) return 'A';
+  if (vcRatio < 0.35) return 'A';
+  if (vcRatio < 0.55) return 'B';
+  if (vcRatio < 0.72) return 'C';
+  if (vcRatio < 0.85) return 'D';
+  if (vcRatio < 0.96) return 'E';
+  return 'F';
+}
+
+export function formatReviewStage(stage: ReviewStage): {
+  label: string;
+  color: string;
+} {
+  switch (stage) {
+    case 'draft':
+      return { label: 'Draft', color: '#91A0AF' };
+    case 'technical_review':
+      return { label: 'Technical review', color: '#38BDF8' };
+    case 'authority_review':
+      return { label: 'Authority review', color: '#F59E0B' };
+    case 'approved':
+      return { label: 'Approved', color: '#22C55E' };
+    case 'revision_requested':
+      return { label: 'Revision requested', color: '#EF4444' };
+  }
 }

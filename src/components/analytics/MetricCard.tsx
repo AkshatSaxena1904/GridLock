@@ -28,9 +28,9 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   const isPositiveOutcome = lowerIsBetter ? deltaPct < 0 : deltaPct > 0;
 
   return (
-    <div className="p-3.5 rounded bg-[#151E28] border border-[#263342] flex flex-col justify-between gap-2.5">
+    <div className="p-3.5 rounded-[6px] bg-[#121B25] border border-[#253341] flex flex-col justify-between gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-[#8A9AAA] truncate">{label}</span>
+        <span className="text-[11px] font-medium text-[#91A0AF] truncate">{label}</span>
         {icon && (
           <span className="shrink-0" style={{ color: accentColor }}>
             {icon}
@@ -40,10 +40,10 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-1">
-          <span className="text-xl font-bold font-mono text-[#E8EDF3] tabular-nums tracking-tight">
+          <span className="text-xl font-semibold font-mono text-[#E7EDF4] tabular-nums tracking-tight">
             {modifiedValue}
           </span>
-          {unit && <span className="text-[11px] font-mono text-[#6B7E91]">{unit}</span>}
+          {unit && <span className="text-[11px] font-mono text-[#738496]">{unit}</span>}
         </div>
 
         <span
@@ -68,9 +68,9 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         </span>
       </div>
 
-      <div className="pt-2 border-t border-[#263342]/70 flex items-center justify-between text-[11px] text-[#6B7E91]">
+      <div className="pt-2 border-t border-[#253341]/70 flex items-center justify-between text-[11px] text-[#738496]">
         <span>Baseline</span>
-        <span className="font-mono text-[#8A9AAA] tabular-nums">
+        <span className="font-mono text-[#91A0AF] tabular-nums">
           {baselineValue}
           {unit ? ` ${unit}` : ''}
         </span>

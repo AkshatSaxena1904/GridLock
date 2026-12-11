@@ -19,13 +19,13 @@ interface VolumeTimelineChartProps {
 
 export const VolumeTimelineChart: React.FC<VolumeTimelineChartProps> = ({ data }) => {
   return (
-    <div className="p-4 rounded bg-[#151E28] border border-[#263342]">
+    <div className="p-4 rounded-[6px] bg-[#121B25] border border-[#253341]">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h3 className="text-xs font-semibold text-[#E8EDF3]">
-            Corridor Traffic Volume Over Time (06:00 – 22:00)
+            <h3 className="text-[13px] font-semibold text-[#E7EDF4]">
+            Corridor Traffic Volume Over Time (06:00 – 22:00 IST)
           </h3>
-          <p className="text-[11px] text-[#8A9AAA] mt-0.5">
+          <p className="text-[12px] text-[#91A0AF] mt-0.5">
             Aggregate network throughput comparing observed baseline against modified scenario
           </p>
         </div>
@@ -101,13 +101,13 @@ export const SpeedTransitComparisonChart: React.FC<SpeedTransitComparisonChartPr
   data,
 }) => {
   return (
-    <div className="p-4 rounded bg-[#151E28] border border-[#263342]">
+    <div className="p-4 rounded-[6px] bg-[#121B25] border border-[#253341]">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h3 className="text-xs font-semibold text-[#E8EDF3]">
-            Before vs. After: Transit Travel Time (7.2 km Corridor)
+          <h3 className="text-[13px] font-semibold text-[#E7EDF4]">
+            Before vs. After: City Bus Travel Time (8 km Corridor)
           </h3>
-          <p className="text-[11px] text-[#8A9AAA] mt-0.5">
+          <p className="text-[12px] text-[#91A0AF] mt-0.5">
             Public bus travel duration across AM and PM demand peaks (lower is better)
           </p>
         </div>
@@ -203,13 +203,13 @@ export const CongestionDistributionChart: React.FC<CongestionDistributionChartPr
   ];
 
   return (
-    <div className="p-4 rounded bg-[#151E28] border border-[#263342]">
+    <div className="p-4 rounded-[6px] bg-[#121B25] border border-[#253341]">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h3 className="text-xs font-semibold text-[#E8EDF3]">
+          <h3 className="text-[13px] font-semibold text-[#E7EDF4]">
             Congestion Distribution by Road Segment
           </h3>
-          <p className="text-[11px] text-[#8A9AAA] mt-0.5">
+          <p className="text-[12px] text-[#91A0AF] mt-0.5">
             Count of monitored corridors in each Volume/Capacity band
           </p>
         </div>

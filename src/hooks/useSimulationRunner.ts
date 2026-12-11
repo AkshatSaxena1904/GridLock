@@ -1,16 +1,16 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { SIMULATION_PHASES } from '../services/simulationEngine';
-import { useScenarioStore } from '../store/useScenarioStore';
+import { useProjectStore } from '../store/useProjectStore';
+import { formatIndianDate, formatIndianDateTimeIst } from '../utils/formatters';
 
 /**
- * Manages the simulated traffic engine run loop (progress, time-of-day sweep, pause/resume/reset).
- * Keeps timing orchestration decoupled from UI presentation components.
+ * Manages the simulated traffic engine run loop (progress, IST time-of-day sweep, pause/resume/reset).
  */
 export function useSimulationRunner() {
-  const runState = useScenarioStore((s) => s.runState);
-  const setRunState = useScenarioStore((s) => s.setRunState);
-  const setViewMode = useScenarioStore((s) => s.setViewMode);
-  const activeSimulationId = useScenarioStore((s) => s.activeSimulationId);
+  const runState = useProjectStore((s) => s.runState);
+  const setRunState = useProjectStore((s) => s.setRunState);
+  const setViewMode = useProjectStore((s) => s.setViewMode);
+  const activeProjectId = useProjectStore((s) => s.activeProjectId);
   const intervalRef = useRef<number | null>(null);
 
   const clearTimer = useCallback(() => {
@@ -21,7 +21,7 @@ export function useSimulationRunner() {
   }, []);
 
   const startSimulation = useCallback(() => {
-    const current = useScenarioStore.getState().runState;
+    const current = useProjectStore.getState().runState;
     const startingProgress = current.status === 'paused' ? current.progress : 0;
     const startTimeMinutes = current.status === 'paused' ? current.timeOfDayMinutes : 360;
 
@@ -44,7 +44,7 @@ export function useSimulationRunner() {
 
   const resetSimulation = useCallback(() => {
     clearTimer();
-    useScenarioStore.getState().resetSimulationRun();
+    useProjectStore.getState().resetSimulationRun();
   }, [clearTimer]);
 
   useEffect(() => {
@@ -55,9 +55,8 @@ export function useSimulationRunner() {
 
     const startWall = performance.now();
     intervalRef.current = window.setInterval(() => {
-      const state = useScenarioStore.getState();
+      const state = useProjectStore.getState();
       const nextProgress = Math.min(100, state.runState.progress + 2.5);
-      // Sweep 06:00 (360) -> 22:00 (1320) over the progress range
       const nextTime = Math.round(360 + (nextProgress / 100) * 960);
 
       let phaseLabel: string = SIMULATION_PHASES[0].label;
@@ -71,22 +70,20 @@ export function useSimulationRunner() {
         clearTimer();
         const elapsed = Math.round(performance.now() - startWall);
         const now = new Date();
-        const stamp = `Today, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-        // Mark simulation completed in store
-        useScenarioStore.setState((prev) => ({
-          simulations: prev.simulations.map((sim) =>
-            sim.id === activeSimulationId
-              ? { ...sim, status: 'completed', lastModified: 'Just now' }
-              : sim
+        useProjectStore.setState((prev) => ({
+          projects: prev.projects.map((p) =>
+            p.id === activeProjectId
+              ? { ...p, status: 'completed', lastModified: formatIndianDate(now) }
+              : p
           ),
           runState: {
             ...prev.runState,
             status: 'completed',
             progress: 100,
-            timeOfDayMinutes: 510, // settle back to AM Peak 08:30 for clearest map inspection
-            currentPhase: 'Equilibrium converged — analytics ready',
-            lastRunAt: stamp,
+            timeOfDayMinutes: 570, // 09:30 AM IST peak
+            currentPhase: 'Equilibrium converged — impact assessment ready',
+            lastRunAt: formatIndianDateTimeIst(now),
             elapsedMs: elapsed,
           },
         }));
@@ -100,7 +97,7 @@ export function useSimulationRunner() {
     }, 90);
 
     return clearTimer;
-  }, [runState.status, activeSimulationId, clearTimer, setRunState]);
+  }, [runState.status, activeProjectId, clearTimer, setRunState]);
 
   return {
     runState,

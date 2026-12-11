@@ -1,29 +1,22 @@
 /**
- * Real-Time Collaboration Client Abstraction
- * ------------------------------------------
+ * Real-Time Collaboration & B2G Review Client Abstraction
+ * -------------------------------------------------------
  * Future architecture target:
  *   Yjs CRDT document synced via WebSockets (`y-websocket` + Fastify collaboration gateway)
- *   for conflict-free concurrent scenario editing and cursor/selection presence.
- *
- * Currently returns local mock presence state without establishing network sockets.
+ *   for conflict-free concurrent scenario editing, review threads, and agency sign-offs.
  */
 
-import type { CollaboratorPresence, ScenarioModification } from '../types/simulation';
+import type { CollaboratorPresence, ReviewComment } from '../types/project';
+import type { Intervention } from '../types/simulation';
 
 export type ConnectionState = 'disconnected' | 'local-preview' | 'connected';
 
-export interface CollaborationEvent {
-  type: 'modification_added' | 'modification_removed' | 'presence_updated';
-  actorName: string;
-  timestamp: string;
-  payload?: ScenarioModification;
-}
-
 export interface ICollaborationClient {
   getConnectionState(): ConnectionState;
-  getRoomId(simulationId: string): string;
-  broadcastModification(simulationId: string, mod: ScenarioModification): void;
-  getCollaborators(simulationId: string): CollaboratorPresence[];
+  getRoomId(projectId: string): string;
+  broadcastIntervention(projectId: string, intervention: Intervention): void;
+  broadcastComment(projectId: string, comment: ReviewComment): void;
+  getCollaborators(projectId: string): CollaboratorPresence[];
 }
 
 class LocalCollaborationStub implements ICollaborationClient {
@@ -31,15 +24,19 @@ class LocalCollaborationStub implements ICollaborationClient {
     return 'local-preview';
   }
 
-  getRoomId(simulationId: string): string {
-    return `yjs://gridlock-room/${simulationId}`;
+  getRoomId(projectId: string): string {
+    return `yjs://gridlock-b2g/${projectId}`;
   }
 
-  broadcastModification(_simulationId: string, _mod: ScenarioModification): void {
-    // No-op in frontend prototype; will write to Y.Array('modifications') when Yjs is wired.
+  broadcastIntervention(_projectId: string, _intervention: Intervention): void {
+    // Future: write to Y.Array('interventions')
   }
 
-  getCollaborators(_simulationId: string): CollaboratorPresence[] {
+  broadcastComment(_projectId: string, _comment: ReviewComment): void {
+    // Future: write to Y.Array('reviewComments')
+  }
+
+  getCollaborators(_projectId: string): CollaboratorPresence[] {
     return [];
   }
 }

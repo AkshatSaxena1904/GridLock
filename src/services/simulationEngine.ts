@@ -4,13 +4,14 @@
  * Future architecture target:
  *   Rust micro/meso-simulation kernel compiled to WebAssembly (`gridlock-sim-wasm`),
  *   executed inside a dedicated Web Worker to keep the 60fps MapLibre/deck.gl thread non-blocking.
- *
- * Currently backed by the deterministic client-side BPR mock solver in `src/utils/trafficModel.ts`.
  */
 
-import type { CityNetwork, ScenarioModification } from '../types/simulation';
-import type { ComputedRoadState, TrafficMetrics } from '../types/traffic';
-import { computeNetworkState } from '../utils/trafficModel';
+import type {
+  CityNetwork,
+  ImpactAssessment,
+  Intervention,
+} from '../types/simulation';
+import { evaluateScenarioAssessment } from '../utils/trafficModel';
 
 export interface SimulationEngineConfig {
   engineMode: 'mock-bpr' | 'wasm-worker';
@@ -19,60 +20,45 @@ export interface SimulationEngineConfig {
   maxIterations: number;
 }
 
-export interface SimulationProgressEvent {
-  progress: number;
-  phase: string;
-  timeOfDayMinutes: number;
-}
-
-export interface SimulationRunOutput {
-  roadStates: Record<string, ComputedRoadState>;
-  metrics: TrafficMetrics;
-  elapsedMs: number;
-}
-
 export interface ISimulationEngine {
   readonly engineName: string;
   readonly isWasmReady: boolean;
-  evaluateSnapshot(
+  evaluateAssessment(
+    projectId: string,
+    scenarioId: string,
     network: CityNetwork,
-    modifications: ScenarioModification[],
-    timeOfDayMinutes: number,
-    applyModifications: boolean
-  ): SimulationRunOutput;
+    interventions: Intervention[],
+    timeOfDayMinutes: number
+  ): ImpactAssessment;
 }
 
 export class MockSimulationEngine implements ISimulationEngine {
-  readonly engineName = 'Gridlock Mock BPR Solver v0.1 (WASM-ready interface)';
+  readonly engineName = 'Gridlock IRC-PCU BPR Solver v0.2 (WASM-ready interface)';
   readonly isWasmReady = false;
 
-  evaluateSnapshot(
+  evaluateAssessment(
+    projectId: string,
+    scenarioId: string,
     network: CityNetwork,
-    modifications: ScenarioModification[],
-    timeOfDayMinutes: number,
-    applyModifications: boolean
-  ): SimulationRunOutput {
-    const start = performance.now();
-    const { roadStates, metrics } = computeNetworkState(
+    interventions: Intervention[],
+    timeOfDayMinutes: number
+  ): ImpactAssessment {
+    return evaluateScenarioAssessment(
+      projectId,
+      scenarioId,
       network,
-      modifications,
-      timeOfDayMinutes,
-      applyModifications
+      interventions,
+      timeOfDayMinutes
     );
-    return {
-      roadStates,
-      metrics,
-      elapsedMs: Math.max(1, Math.round(performance.now() - start)),
-    };
   }
 }
 
 export const simulationEngine: ISimulationEngine = new MockSimulationEngine();
 
 export const SIMULATION_PHASES = [
-  { threshold: 0, label: 'Indexing OSM road topology & turn restrictions' },
-  { threshold: 22, label: 'Applying scenario corridor & signal mutations' },
-  { threshold: 48, label: 'Running user-equilibrium flow assignment (AM/PM)' },
-  { threshold: 76, label: 'Evaluating transit priority & spillover queues' },
-  { threshold: 94, label: 'Aggregating corridor telemetry & delta metrics' },
+  { threshold: 0, label: 'Loading OSM road graph & Indian modal splits' },
+  { threshold: 22, label: 'Applying carriageway, footpath & junction interventions' },
+  { threshold: 48, label: 'Solving IRC-106 PCU equilibrium (AM/PM IST peaks)' },
+  { threshold: 76, label: 'Evaluating bus priority, 2W/auto & spillover queues' },
+  { threshold: 94, label: 'Compiling corridor LOS & decision impact report' },
 ] as const;

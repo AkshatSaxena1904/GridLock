@@ -1,23 +1,23 @@
 import React from 'react';
 import {
   ChevronRight,
-  Play,
   BarChart3,
   Layers,
   SlidersHorizontal,
-  Users,
+  MessageSquare,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { getActiveSimulation, useScenarioStore } from '../../store/useScenarioStore';
+import { getActiveProject, useProjectStore } from '../../store/useProjectStore';
+import { formatReviewStage } from '../../utils/formatters';
 import { Button } from '../common/Button';
-import { Badge } from '../common/Badge';
 import type { ActivePage } from '../../types/simulation';
 
 const PAGE_LABELS: Record<ActivePage, string> = {
-  overview: 'Overview',
-  simulations: 'Simulations',
-  explore: 'Explore Map',
-  analytics: 'Analytics',
+  'command-centre': 'Command Centre',
+  network: 'Network Intelligence',
+  interventions: 'Intervention Designer',
+  impact: 'Impact Assessment',
+  collaborate: 'Collaborative Planning',
   settings: 'Settings',
 };
 
@@ -29,23 +29,22 @@ export const Topbar: React.FC = () => {
   const rightPanelOpen = useAppStore((s) => s.rightPanelOpen);
   const setRightPanelOpen = useAppStore((s) => s.setRightPanelOpen);
 
-  const simulations = useScenarioStore((s) => s.simulations);
-  const activeSim = useScenarioStore(getActiveSimulation);
-  const selectSimulation = useScenarioStore((s) => s.selectSimulation);
-  const viewMode = useScenarioStore((s) => s.viewMode);
-  const setViewMode = useScenarioStore((s) => s.setViewMode);
+  const projects = useProjectStore((s) => s.projects);
+  const activeProject = useProjectStore(getActiveProject);
+  const selectProject = useProjectStore((s) => s.selectProject);
+  const viewMode = useProjectStore((s) => s.viewMode);
+  const setViewMode = useProjectStore((s) => s.setViewMode);
 
-  const onlineCollabs = activeSim.collaborators.filter((c) => c.online);
+  const stageInfo = formatReviewStage(activeProject.reviewStage);
 
-  // Minimal, whisper-quiet header on Overview and Settings
-  if (activePage === 'overview' || activePage === 'settings') {
+  if (activePage === 'command-centre' || activePage === 'settings') {
     return (
       <header className="h-12 shrink-0 bg-[#0B1016] border-b border-[#253341]/70 px-6 flex items-center justify-between z-20">
         <span className="text-[13px] font-medium text-[#91A0AF]">
           {PAGE_LABELS[activePage]}
         </span>
         <div className="flex items-center gap-3 text-[12px] text-[#738496]">
-          <span className="hidden sm:inline">India Urban Mobility Sandbox</span>
+          <span className="hidden sm:inline">Urban Traffic Planning &amp; Decision Support</span>
           <span className="text-[#253341] hidden sm:inline">·</span>
           <span className="font-mono text-[11px] text-[#91A0AF] tabular-nums">
             IST (UTC+5:30)
@@ -62,49 +61,32 @@ export const Topbar: React.FC = () => {
         <span className="text-xs font-medium text-[#91A0AF] hidden sm:inline">
           {PAGE_LABELS[activePage]}
         </span>
-        {(activePage === 'simulations' || activePage === 'analytics' || activePage === 'explore') && (
-          <>
-            <ChevronRight className="w-3.5 h-3.5 text-[#5F7184] hidden sm:inline shrink-0" />
-            <select
-              aria-label="Active simulation project"
-              value={activeSim.id}
-              onChange={(e) => selectSimulation(e.target.value)}
-              className="bg-[#121B25] border border-[#253341] hover:border-[#34475B] text-xs font-medium text-[#E7EDF4] rounded-[5px] px-2.5 py-1 max-w-[230px] sm:max-w-[320px] truncate focus:outline-none focus:border-[#38BDF8] cursor-pointer"
-            >
-              {simulations.map((sim) => (
-                <option key={sim.id} value={sim.id} className="bg-[#0D141C] text-[#E7EDF4]">
-                  {sim.name}
-                </option>
-              ))}
-            </select>
-            <Badge
-              tone={
-                activeSim.status === 'completed'
-                  ? 'success'
-                  : activeSim.status === 'ready'
-                    ? 'accent'
-                    : activeSim.status === 'in_progress'
-                      ? 'warning'
-                      : 'neutral'
-              }
-              dot
-              className="hidden lg:inline-flex"
-            >
-              {activeSim.status === 'completed'
-                ? 'Completed'
-                : activeSim.status === 'ready'
-                  ? 'Ready'
-                  : activeSim.status === 'in_progress'
-                    ? 'In progress'
-                    : 'Draft'}
-            </Badge>
-          </>
-        )}
+        <ChevronRight className="w-3.5 h-3.5 text-[#5F7184] hidden sm:inline shrink-0" />
+        <select
+          aria-label="Active planning project"
+          value={activeProject.id}
+          onChange={(e) => selectProject(e.target.value)}
+          className="bg-[#121B25] border border-[#253341] hover:border-[#34475B] text-xs font-medium text-[#E7EDF4] rounded-[5px] px-2.5 py-1 max-w-[230px] sm:max-w-[320px] truncate focus:outline-none focus:border-[#38BDF8] cursor-pointer"
+        >
+          {projects.map((proj) => (
+            <option key={proj.id} value={proj.id} className="bg-[#0D141C] text-[#E7EDF4]">
+              {proj.code} · {proj.name}
+            </option>
+          ))}
+        </select>
+
+        <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-[#91A0AF] pl-1">
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: stageInfo.color }}
+          />
+          {stageInfo.label}
+        </span>
       </div>
 
-      {/* Right contextual tools & collaborators */}
+      {/* Right module controls */}
       <div className="flex items-center gap-2 shrink-0">
-        {activePage === 'simulations' && (
+        {activePage === 'interventions' && (
           <>
             <div className="hidden md:flex items-center bg-[#0B1016] border border-[#253341] rounded-[5px] p-0.5">
               <button
@@ -127,7 +109,7 @@ export const Topbar: React.FC = () => {
                     : 'text-[#91A0AF] hover:text-[#E7EDF4]'
                 }`}
               >
-                Modified
+                Proposed
               </button>
             </div>
 
@@ -137,7 +119,7 @@ export const Topbar: React.FC = () => {
                 size="xs"
                 onClick={() => setLeftPanelOpen(!leftPanelOpen)}
                 leftIcon={<Layers className="w-3.5 h-3.5" />}
-                title="Toggle Layers Sidebar"
+                title="Toggle Layers Panel"
               >
                 <span className="hidden xl:inline">Layers</span>
               </Button>
@@ -146,61 +128,44 @@ export const Topbar: React.FC = () => {
                 size="xs"
                 onClick={() => setRightPanelOpen(!rightPanelOpen)}
                 leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
-                title="Toggle Scenario Editor"
+                title="Toggle Intervention Designer"
               >
-                <span className="hidden xl:inline">Editor</span>
+                <span className="hidden xl:inline">Designer</span>
               </Button>
             </div>
           </>
         )}
 
-        <div
-          className="hidden lg:flex items-center gap-1.5 border-l border-[#253341] pl-2.5"
-          title="Collaborative session presence"
-        >
-          <div className="flex -space-x-1.5">
-            {activeSim.collaborators.slice(0, 3).map((collab) => (
-              <div
-                key={collab.id}
-                className="w-6 h-6 rounded-full border border-[#0D141C] flex items-center justify-center text-[10px] font-semibold relative"
-                style={{
-                  backgroundColor: `${collab.color}22`,
-                  color: collab.color,
-                  borderColor: collab.online ? `${collab.color}88` : '#253341',
-                }}
-                title={`${collab.name} (${collab.role}) — ${collab.online ? 'Active' : 'Offline'}`}
-              >
-                {collab.initials}
-                {collab.online && (
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#22C55E] border border-[#0D141C]" />
-                )}
-              </div>
-            ))}
-          </div>
-          <span className="text-[11px] text-[#91A0AF] font-mono hidden xl:inline-flex items-center gap-1">
-            <Users className="w-3 h-3" />
-            {onlineCollabs.length}
-          </span>
-        </div>
-
-        {activePage === 'simulations' && (
+        {activePage === 'interventions' && (
           <Button
             variant="secondary"
             size="xs"
             leftIcon={<BarChart3 className="w-3.5 h-3.5 text-[#38BDF8]" />}
-            onClick={() => setActivePage('analytics')}
+            onClick={() => setActivePage('impact')}
           >
-            Results
+            Impact Report
           </Button>
         )}
-        {activePage === 'analytics' && (
+
+        {activePage === 'impact' && (
+          <Button
+            variant="secondary"
+            size="xs"
+            leftIcon={<MessageSquare className="w-3.5 h-3.5 text-[#38BDF8]" />}
+            onClick={() => setActivePage('collaborate')}
+          >
+            Review &amp; Sign-Off
+          </Button>
+        )}
+
+        {activePage === 'collaborate' && (
           <Button
             variant="accent-outline"
             size="xs"
-            leftIcon={<Play className="w-3 h-3" />}
-            onClick={() => setActivePage('simulations')}
+            leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+            onClick={() => setActivePage('interventions')}
           >
-            Open Workspace
+            Open Designer
           </Button>
         )}
       </div>

@@ -1,21 +1,52 @@
 export type RoadType =
   | 'arterial'
+  | 'ring_road'
   | 'boulevard'
+  | 'flyover'
   | 'collector'
   | 'transit_corridor'
   | 'local';
 
 export type CongestionLevel = 'low' | 'medium' | 'high' | 'severe' | 'closed';
 
+export type LevelOfService = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+
 export type Coordinate = [number, number]; // [lng, lat]
+
+export type VehicleCategory =
+  | 'two_wheeler'
+  | 'car'
+  | 'auto_rickshaw'
+  | 'bus'
+  | 'truck'
+  | 'pedestrian'
+  | 'cyclist';
+
+/**
+ * Indian mixed-traffic modal composition on a road segment.
+ * Motorised shares sum to ~100%; cyclists and pedestrians tracked in persons/hr.
+ */
+export interface VehicleComposition {
+  twoWheelerPct: number;
+  carPct: number;
+  autoRickshawPct: number;
+  busPct: number;
+  truckPct: number;
+  cyclistPph: number;
+  pedestrianPph: number;
+}
 
 export interface Road {
   id: string;
   osmWayId: string;
   name: string;
+  /** Locality / neighbourhood name (e.g., HITEC City, Madhapur, Gachibowli) */
+  locality: string;
   district: string;
   roadType: RoadType;
   lanes: number;
+  carriagewayWidthM: number;
+  footpathWidthM: number;
   speedLimitKmh: number;
   lengthMeters: number;
   coordinates: Coordinate[];
@@ -25,12 +56,12 @@ export interface Road {
   baseSpeedKmh: number;
   /** Baseline congestion ratio (0.0 to 1.0+) */
   baseCongestionScore: number;
-  /** Whether a public bus route currently runs along this segment */
+  /** Indian mixed-traffic composition */
+  baseComposition: VehicleComposition;
   hasBusRoute: boolean;
+  hasMetroAlignment?: boolean;
   busRouteIds: string[];
-  /** Daily bus ridership passing through this segment */
   busRidershipDaily: number;
-  /** Adjacent / parallel road IDs that absorb spilled traffic on capacity reductions */
   spilloverRoadIds: string[];
   oneWay?: boolean;
 }
@@ -42,17 +73,23 @@ export interface SignalTiming {
   pedestrianPhaseSec: number;
 }
 
+export type JunctionType = 'signalized' | 'roundabout' | 'grade_separated' | 'unsignalized';
+
 export interface Intersection {
   id: string;
   osmNodeId: string;
   name: string;
+  locality: string;
+  junctionType: JunctionType;
   coordinates: Coordinate;
   connectedRoadIds: string[];
   hasTrafficSignal: boolean;
   signalTiming: SignalTiming;
   avgDelaySec: number;
   queueLengthVehicles: number;
+  queueLengthMeters: number;
   pedestrianVolumePph: number;
+  hasPedestrianCrossing: boolean;
 }
 
 export interface BusRoute {
@@ -65,28 +102,43 @@ export interface BusRoute {
   roadIds: string[];
 }
 
-export interface ComputedRoadState {
+/** Computed traffic flow telemetry on a road segment (IRC PCU-aware) */
+export interface TrafficFlow {
   roadId: string;
+  timeOfDayMinutes: number;
   volumeVph: number;
+  pcuPerHour: number;
+  capacityPcuPerHour: number;
   capacityVph: number;
   avgSpeedKmh: number;
+  twoWheelerSpeedKmh: number;
+  busSpeedKmh: number;
   congestionScore: number;
   congestionLevel: CongestionLevel;
+  levelOfService: LevelOfService;
+  composition: VehicleComposition;
   hasDedicatedBusLane: boolean;
+  hasFootpathUpgrade: boolean;
+  hasParkingRestriction: boolean;
   isClosed: boolean;
   closureType?: 'full_pedestrian' | 'emergency_only' | 'peak_hours';
   effectiveSpeedLimitKmh: number;
-  busSpeedKmh: number;
   volumeDeltaPct: number;
   speedDeltaPct: number;
 }
 
+/** Backwards-compatible alias for existing map components */
+export type ComputedRoadState = TrafficFlow;
+
 export interface TrafficMetrics {
   avgTravelTimeMin: number;
   avgVehicleSpeedKmh: number;
+  twoWheelerAvgSpeedKmh: number;
   totalThroughputVph: number;
+  totalThroughputPcuHr: number;
   congestionIndex: number; // 0 - 100
   publicTransportTravelTimeMin: number;
+  pedestrianSafetyScore: number; // 0 - 100
   co2EmissionsKgPerHr: number;
   avgIntersectionDelaySec: number;
   congestedRoadKm: number;
@@ -103,16 +155,29 @@ export interface HourlyTrafficPoint {
   modifiedTransitTime: number;
 }
 
+export interface ModalImpactRecord {
+  mode: string;
+  category: VehicleCategory;
+  baselineSpeedKmh: number;
+  modifiedSpeedKmh: number;
+  travelTimeDeltaPct: number;
+  note: string;
+}
+
 export interface RoadImpactRecord {
   roadId: string;
   roadName: string;
+  locality: string;
   roadType: RoadType;
   baselineVolume: number;
   modifiedVolume: number;
+  baselinePcu: number;
+  modifiedPcu: number;
   baselineSpeed: number;
   modifiedSpeed: number;
   baselineCongestion: number;
   modifiedCongestion: number;
+  levelOfService: LevelOfService;
   deltaTravelTimePct: number;
   impactType: 'positive' | 'negative' | 'mixed' | 'neutral';
   reason: string;
@@ -122,6 +187,7 @@ export type MapLayerId =
   | 'roadNetwork'
   | 'trafficCongestion'
   | 'busRoutes'
+  | 'metroCorridors'
   | 'trafficSignals'
   | 'roadClosures'
   | 'flowParticles';

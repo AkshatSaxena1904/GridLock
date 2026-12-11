@@ -1,16 +1,17 @@
 import React from 'react';
 import {
   LayoutGrid,
-  Network,
   Map,
+  SlidersHorizontal,
   BarChart3,
+  MessageSquare,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAppStore } from '../../store/useAppStore';
-import { useScenarioStore } from '../../store/useScenarioStore';
+import { getActiveProject, useProjectStore } from '../../store/useProjectStore';
 import type { ActivePage } from '../../types/simulation';
 
 interface NavItem {
@@ -20,10 +21,11 @@ interface NavItem {
 }
 
 const PRIMARY_NAV: NavItem[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutGrid },
-  { id: 'simulations', label: 'Simulations', icon: Network },
-  { id: 'explore', label: 'Explore Map', icon: Map },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'command-centre', label: 'Command Centre', icon: LayoutGrid },
+  { id: 'network', label: 'Network Intelligence', icon: Map },
+  { id: 'interventions', label: 'Intervention Designer', icon: SlidersHorizontal },
+  { id: 'impact', label: 'Impact Assessment', icon: BarChart3 },
+  { id: 'collaborate', label: 'Collaborative Planning', icon: MessageSquare },
 ];
 
 export const GridlockLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
@@ -60,16 +62,18 @@ export const AppSidebar: React.FC = () => {
   const setActivePage = useAppStore((s) => s.setActivePage);
   const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
-  const runStatus = useScenarioStore((s) => s.runState.status);
+
+  const runStatus = useProjectStore((s) => s.runState.status);
+  const activeProject = useProjectStore(getActiveProject);
+  const openComments = activeProject.comments.filter((c) => !c.resolved).length;
 
   return (
     <aside
       className={clsx(
         'h-full shrink-0 bg-[#0D141C] border-r border-[#253341]/80 flex flex-col transition-[width] duration-200 z-30',
-        sidebarCollapsed ? 'w-[56px]' : 'w-[196px]'
+        sidebarCollapsed ? 'w-[56px]' : 'w-[214px]'
       )}
     >
-      {/* Brand header */}
       <div
         className={clsx(
           'h-12 flex items-center shrink-0',
@@ -78,9 +82,9 @@ export const AppSidebar: React.FC = () => {
       >
         <button
           type="button"
-          onClick={() => setActivePage('overview')}
+          onClick={() => setActivePage('command-centre')}
           className="cursor-pointer focus:outline-none"
-          title="Gridlock Overview"
+          title="Gridlock Command Centre"
         >
           <GridlockLogo compact={sidebarCollapsed} />
         </button>
@@ -96,10 +100,9 @@ export const AppSidebar: React.FC = () => {
         )}
       </div>
 
-      {/* Primary workspace navigation */}
       <nav
         className="flex-1 pt-3 px-2.5 space-y-1 overflow-y-auto"
-        aria-label="Main navigation"
+        aria-label="Primary modules"
       >
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
@@ -130,10 +133,15 @@ export const AppSidebar: React.FC = () => {
               {!sidebarCollapsed && (
                 <span className="text-[13px] font-medium truncate">{item.label}</span>
               )}
-              {!sidebarCollapsed && item.id === 'simulations' && runStatus === 'running' && (
+              {!sidebarCollapsed && item.id === 'interventions' && runStatus === 'running' && (
                 <span className="ml-auto flex h-1.5 w-1.5 relative">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#38BDF8] opacity-75" />
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#38BDF8]" />
+                </span>
+              )}
+              {!sidebarCollapsed && item.id === 'collaborate' && openComments > 0 && (
+                <span className="ml-auto text-[11px] font-mono text-[#91A0AF] tabular-nums">
+                  {openComments}
                 </span>
               )}
             </button>
@@ -182,13 +190,12 @@ export const AppSidebar: React.FC = () => {
           )}
         </button>
 
-        {/* Minimal user profile row */}
         <div
           className={clsx(
             'pt-1.5 mt-1 border-t border-[#253341]/50 flex items-center',
             sidebarCollapsed ? 'justify-center py-1' : 'px-2 py-1.5 gap-2.5'
           )}
-          title="Arjun Sharma — Urban Mobility Planner"
+          title="Arjun Sharma — Municipal Transport Cell"
         >
           <div className="w-6 h-6 rounded-full bg-[#182330] border border-[#253341] flex items-center justify-center text-[10px] font-medium text-[#E7EDF4] shrink-0">
             AS
@@ -199,7 +206,7 @@ export const AppSidebar: React.FC = () => {
                 Arjun Sharma
               </div>
               <div className="text-[11px] text-[#738496] truncate">
-                Mobility Planner
+                Transport Planning Cell
               </div>
             </div>
           )}

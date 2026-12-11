@@ -1,10 +1,29 @@
-import type { Coordinate, Road, Intersection, BusRoute, TrafficMetrics } from './traffic';
+import type {
+  Coordinate,
+  Road,
+  Intersection,
+  BusRoute,
+  TrafficFlow,
+  TrafficMetrics,
+  RoadImpactRecord,
+  HourlyTrafficPoint,
+  ModalImpactRecord,
+} from './traffic';
 
-export type ModificationType =
+export type InterventionType =
   | 'bus_lane'
   | 'road_closure'
   | 'signal_timing'
-  | 'speed_limit';
+  | 'speed_limit'
+  | 'footpath_improvement'
+  | 'junction_redesign'
+  | 'road_widening'
+  | 'one_way_conversion'
+  | 'parking_restriction'
+  | 'two_wheeler_auto_bay';
+
+/** Backwards-compatible alias */
+export type ModificationType = InterventionType;
 
 export interface BusLaneConfig {
   direction: 'inbound' | 'outbound' | 'bidirectional';
@@ -27,49 +46,94 @@ export interface SignalTimingConfig {
 export interface SpeedLimitConfig {
   newSpeedLimitKmh: number;
   trafficCalming: boolean;
+  noParkingEnforcement?: boolean;
 }
 
-export type ModificationConfig =
+export interface FootpathConfig {
+  targetWidthM: number;
+  raisedCrossings: boolean;
+  autoRickshawBay: boolean;
+}
+
+export interface JunctionRedesignConfig {
+  designType: 'channelised_left' | 'protected_pedestrian' | 'bus_queue_jump';
+  signalSynchronisation: boolean;
+}
+
+export type InterventionConfig =
   | { type: 'bus_lane'; params: BusLaneConfig }
   | { type: 'road_closure'; params: RoadClosureConfig }
   | { type: 'signal_timing'; params: SignalTimingConfig }
-  | { type: 'speed_limit'; params: SpeedLimitConfig };
+  | { type: 'speed_limit'; params: SpeedLimitConfig }
+  | { type: 'footpath_improvement'; params: FootpathConfig }
+  | { type: 'junction_redesign'; params: JunctionRedesignConfig };
 
-export interface ScenarioModification {
+export type ModificationConfig = InterventionConfig;
+
+export interface Intervention {
   id: string;
   targetType: 'road' | 'intersection';
   targetId: string;
   targetName: string;
-  type: ModificationType;
+  type: InterventionType;
   label: string;
   summary: string;
   enabled: boolean;
+  /** Indicative capital expenditure estimate in INR Lakhs */
+  estimatedCostInrLakhs: number;
   createdAt: string;
   createdBy: string;
-  config: ModificationConfig;
+  config: InterventionConfig;
 }
+
+/** Backwards-compatible alias */
+export type ScenarioModification = Intervention;
 
 export interface Scenario {
   id: string;
   name: string;
   description: string;
   isBaseline: boolean;
-  modifications: ScenarioModification[];
+  interventions: Intervention[];
   createdAt: string;
   updatedAt: string;
-  cachedMetrics?: TrafficMetrics;
 }
 
 export type SimulationStatus = 'ready' | 'in_progress' | 'running' | 'completed' | 'draft';
 
-export interface CollaboratorPresence {
+export interface Simulation {
   id: string;
-  name: string;
-  initials: string;
-  role: string;
-  color: string;
-  online: boolean;
-  selectedTargetId?: string;
+  projectId: string;
+  scenarioId: string;
+  engineVersion: string;
+  status: 'idle' | 'running' | 'paused' | 'completed';
+  progress: number;
+  currentPhase: string;
+  timeOfDayMinutes: number; // 360 (06:00 IST) to 1320 (22:00 IST)
+  lastRunAt: string | null;
+  elapsedMs: number;
+}
+
+export type SimulationRunState = Pick<
+  Simulation,
+  'status' | 'progress' | 'currentPhase' | 'timeOfDayMinutes' | 'lastRunAt' | 'elapsedMs'
+>;
+
+export interface ImpactAssessment {
+  projectId: string;
+  scenarioId: string;
+  evaluatedTimeOfDayMinutes: number;
+  baselineFlows: Record<string, TrafficFlow>;
+  modifiedFlows: Record<string, TrafficFlow>;
+  baselineMetrics: TrafficMetrics;
+  modifiedMetrics: TrafficMetrics;
+  roadImpacts: RoadImpactRecord[];
+  hourlySeries: HourlyTrafficPoint[];
+  modalImpacts: ModalImpactRecord[];
+  positiveFindings: string[];
+  spilloverRisks: string[];
+  recommendedMitigations: string[];
+  estimatedCapexInrCrore: number;
 }
 
 export interface CityNetwork {
@@ -77,58 +141,30 @@ export interface CityNetwork {
   cityName: string;
   state: string;
   country: string;
+  authorityLabel: string;
   availability: 'Available' | 'Sample Network';
   center: Coordinate;
   zoom: number;
   pitch: number;
   bearing: number;
   bounds: [Coordinate, Coordinate];
-  /** Mock count of mapped road segments until live Overpass OSM sync is connected */
+  /** Clearly marked sample segment count until live Overpass OSM sync is connected */
   totalRoadsMapped: number;
   roads: Road[];
   intersections: Intersection[];
   busRoutes: BusRoute[];
-  /** Subtle ambient background road segments for richer GIS context */
+  /** Optional Metro Rail alignment polylines for Indian transit context */
+  metroAlignments?: { name: string; color: string; coordinates: Coordinate[] }[];
   contextSegments: Coordinate[][];
   waterPolygons?: Coordinate[][];
 }
 
-export interface Simulation {
-  id: string;
-  name: string;
-  description: string;
-  /** Short intervention headline shown in compact Overview rows */
-  interventionSummary: string;
-  cityId: string;
-  cityName: string;
-  locality: string;
-  regionLabel: string;
-  owner: string;
-  ownerRole: string;
-  /** Formatted in Indian DD MMM YYYY convention */
-  lastModified: string;
-  status: SimulationStatus;
-  scenarioCount: number;
-  activeScenarioId: string;
-  scenarios: Scenario[];
-  collaborators: CollaboratorPresence[];
-  tags: string[];
-}
-
 export type ActivePage =
-  | 'overview'
-  | 'simulations'
-  | 'explore'
-  | 'analytics'
+  | 'command-centre'
+  | 'network'
+  | 'interventions'
+  | 'impact'
+  | 'collaborate'
   | 'settings';
 
 export type ScenarioViewMode = 'baseline' | 'modified';
-
-export interface SimulationRunState {
-  status: 'idle' | 'running' | 'paused' | 'completed';
-  progress: number; // 0 to 100
-  currentPhase: string;
-  timeOfDayMinutes: number; // 360 (06:00) to 1320 (22:00)
-  lastRunAt: string | null;
-  elapsedMs: number;
-}
