@@ -82,6 +82,17 @@ describe('API v1 Route Contracts & Validation', () => {
   });
 
   it('validates POST /api/v1/simulations and POST /api/v1/reports DTO contracts', async () => {
+    const invalidSimRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/simulations',
+      payload: {
+        projectId: 'not-a-uuid',
+        scenarioId: '22222222-2222-4222-8222-222222222222',
+      },
+    });
+    expect(invalidSimRes.statusCode).toBe(400);
+    expect(invalidSimRes.json().error.code).toBe('VALIDATION_ERROR');
+
     const simRes = await app.inject({
       method: 'POST',
       url: '/api/v1/simulations',
@@ -91,7 +102,8 @@ describe('API v1 Route Contracts & Validation', () => {
         timeOfDayMinutes: 570,
       },
     });
-    expect(simRes.statusCode).toBe(501);
+    expect([404, 503]).toContain(simRes.statusCode);
+    expect(['NOT_FOUND', 'DATABASE_ERROR']).toContain(simRes.json().error.code);
 
     const reportRes = await app.inject({
       method: 'POST',
