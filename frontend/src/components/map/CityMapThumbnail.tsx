@@ -6,17 +6,13 @@ interface CityMapThumbnailProps {
   network: CityNetwork;
 }
 
-/**
- * Minimalist dark geospatial map preview rendered from the city's actual
- * Indian road coordinates, water bodies, transit corridors, and junctions.
- */
 export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) => {
   const [minLng, minLat] = network.bounds[0];
   const [maxLng, maxLat] = network.bounds[1];
   const width = 320;
-  const height = 132;
+  const height = 110;
   const padX = 24;
-  const padY = 18;
+  const padY = 16;
 
   const project = ([lng, lat]: [number, number]): [number, number] => {
     const x =
@@ -37,7 +33,7 @@ export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) =
       .join(' ');
 
   return (
-    <div className="relative w-full h-[126px] bg-[#0B1016] overflow-hidden border-b border-[#253341]/70">
+    <div className="relative w-full h-[104px] bg-bg-main overflow-hidden border-b border-border-subtle">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-full block transition-transform duration-300 group-hover:scale-[1.03]"
@@ -54,7 +50,7 @@ export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) =
             <path
               d="M 28 0 L 0 0 0 28"
               fill="none"
-              stroke="#141F2B"
+              stroke="var(--color-map-grid)"
               strokeWidth="0.8"
             />
           </pattern>
@@ -62,30 +58,27 @@ export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) =
 
         <rect width={width} height={height} fill={`url(#grid-${network.cityId})`} />
 
-        {/* Water features */}
         {(network.waterPolygons ?? []).map((poly, idx) => (
           <path
             key={`water-${idx}`}
             d={`${toPath(poly)} Z`}
-            fill="#102132"
-            stroke="#1A334B"
+            fill="var(--color-map-water)"
+            stroke="var(--color-map-context)"
             strokeWidth="0.9"
           />
         ))}
 
-        {/* Local street fabric */}
         {network.contextSegments.map((seg, idx) => (
           <path
             key={`ctx-${idx}`}
             d={toPath(seg)}
             fill="none"
-            stroke="#1D2A38"
+            stroke="var(--color-map-context)"
             strokeWidth="1.2"
             strokeLinecap="round"
           />
         ))}
 
-        {/* Major corridors */}
         {network.roads.map((road) => {
           const path = toPath(road.coordinates);
           const color = getCongestionColor(getCongestionLevel(road.baseCongestionScore));
@@ -94,7 +87,7 @@ export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) =
               <path
                 d={path}
                 fill="none"
-                stroke="#080C11"
+                stroke="var(--color-map-casing)"
                 strokeWidth="4.2"
                 strokeLinecap="round"
               />
@@ -104,23 +97,12 @@ export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) =
                 stroke={color}
                 strokeWidth="2.1"
                 strokeLinecap="round"
-                strokeOpacity="0.82"
+                strokeOpacity="0.85"
               />
-              {road.hasBusRoute && (
-                <path
-                  d={path}
-                  fill="none"
-                  stroke="#A78BFA"
-                  strokeWidth="1"
-                  strokeOpacity="0.65"
-                  transform="translate(0, 2.2)"
-                />
-              )}
             </g>
           );
         })}
 
-        {/* Signalized junctions */}
         {network.intersections.map((node) => {
           const [cx, cy] = project(node.coordinates);
           return (
@@ -129,18 +111,13 @@ export const CityMapThumbnail: React.FC<CityMapThumbnailProps> = ({ network }) =
               cx={cx}
               cy={cy}
               r={2.8}
-              fill="#0B1016"
-              stroke="#38BDF8"
+              fill="var(--color-bg-main)"
+              stroke="var(--color-accent)"
               strokeWidth="1.25"
             />
           );
         })}
       </svg>
-
-      {/* Subtle geospatial coordinate stamp */}
-      <div className="absolute bottom-2 right-2.5 text-[10px] font-mono text-[#738496] bg-[#0B1016]/80 px-1.5 py-0.5 rounded-[3px] tabular-nums">
-        {network.center[1].toFixed(2)}°N, {network.center[0].toFixed(2)}°E
-      </div>
     </div>
   );
 };

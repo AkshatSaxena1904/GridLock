@@ -2,7 +2,7 @@ import type maplibregl from 'maplibre-gl';
 import type { CityNetwork } from '../../types/simulation';
 import type { TrafficFlow } from '../../types/traffic';
 import type { SelectedTarget } from '../../store/useProjectStore';
-import { getCongestionColor } from '../../utils/formatters';
+import { getCongestionColor, getThemeColor } from '../../utils/formatters';
 import type { MapBasemapStyle } from '../../store/useAppStore';
 
 export const OSM_BASEMAP_LAYER_IDS = [
@@ -23,11 +23,12 @@ export function buildRoadsGeoJson(
   flows: Record<string, TrafficFlow>,
   selectedTarget: SelectedTarget | null
 ): GeoJSON.FeatureCollection {
+  const freeColor = getThemeColor('--color-flow-free');
   return {
     type: 'FeatureCollection',
     features: network.roads.map((road) => {
       const st = flows[road.id];
-      const congestionColor = st ? getCongestionColor(st.congestionLevel) : '#22C55E';
+      const congestionColor = st ? getCongestionColor(st.congestionLevel) : freeColor;
       const isSelected = selectedTarget?.type === 'road' && selectedTarget.id === road.id;
       return {
         type: 'Feature',
@@ -144,6 +145,25 @@ export function buildDarkMapStyle(params: {
   const osmVis = basemapStyle === 'dark-osm' ? 'visible' : 'none';
   const gridVis = basemapStyle === 'tactical-grid' ? 'visible' : 'none';
 
+  const bgMain = getThemeColor('--color-bg-main');
+  const mapWater = getThemeColor('--color-map-water');
+  const mapPark = getThemeColor('--color-map-park');
+  const mapBuilding = getThemeColor('--color-map-building');
+  const mapBuildingOutline = getThemeColor('--color-map-building-outline');
+  const mapContext = getThemeColor('--color-map-context');
+  const mapCasing = getThemeColor('--color-map-casing');
+  const mapRoadMinor = getThemeColor('--color-map-road-minor');
+  const mapRoadMajor = getThemeColor('--color-map-road-major');
+  const mapRoadHighway = getThemeColor('--color-map-road-highway');
+  const mapRail = getThemeColor('--color-map-rail');
+  const mapRoadBase = getThemeColor('--color-map-road-base');
+  const accent = getThemeColor('--color-accent');
+  const flowFree = getThemeColor('--color-flow-free');
+  const flowCongested = getThemeColor('--color-flow-congested');
+  const textPrimary = getThemeColor('--color-text-primary');
+  const textSecondary = getThemeColor('--color-text-secondary');
+  const textMuted = getThemeColor('--color-text-muted');
+
   return {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -151,7 +171,6 @@ export function buildDarkMapStyle(params: {
       openmaptiles: {
         type: 'vector',
         url: 'https://tiles.openfreemap.org/planet',
-        attribution: '© OpenStreetMap contributors · OpenFreeMap',
       },
       water: { type: 'geojson', data: waterGeoJson },
       context: { type: 'geojson', data: contextGeoJson },
@@ -163,9 +182,8 @@ export function buildDarkMapStyle(params: {
       {
         id: 'bg-canvas',
         type: 'background',
-        paint: { 'background-color': '#0B1016' },
+        paint: { 'background-color': bgMain },
       },
-      // --- Keyless OpenStreetMap Vector Basemap (OpenFreeMap) ---
       {
         id: 'osm-park',
         type: 'fill',
@@ -173,7 +191,7 @@ export function buildDarkMapStyle(params: {
         'source-layer': 'park',
         layout: { visibility: osmVis },
         paint: {
-          'fill-color': '#0F1C21',
+          'fill-color': mapPark,
           'fill-opacity': 0.85,
         },
       },
@@ -184,7 +202,7 @@ export function buildDarkMapStyle(params: {
         'source-layer': 'water',
         layout: { visibility: osmVis },
         paint: {
-          'fill-color': '#0D1F32',
+          'fill-color': mapWater,
         },
       },
       {
@@ -194,7 +212,7 @@ export function buildDarkMapStyle(params: {
         'source-layer': 'waterway',
         layout: { visibility: osmVis },
         paint: {
-          'line-color': '#0D1F32',
+          'line-color': mapWater,
           'line-width': 1.5,
         },
       },
@@ -206,8 +224,8 @@ export function buildDarkMapStyle(params: {
         minzoom: 13,
         layout: { visibility: osmVis },
         paint: {
-          'fill-color': '#121B25',
-          'fill-outline-color': '#182432',
+          'fill-color': mapBuilding,
+          'fill-outline-color': mapBuildingOutline,
           'fill-opacity': 0.8,
         },
       },
@@ -220,7 +238,7 @@ export function buildDarkMapStyle(params: {
         filter: ['in', 'class', 'minor', 'service', 'track', 'path'],
         layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#1A2634',
+          'line-color': mapRoadMinor,
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 16, 2.2],
         },
       },
@@ -232,7 +250,7 @@ export function buildDarkMapStyle(params: {
         filter: ['in', 'class', 'tertiary', 'secondary', 'primary'],
         layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#233345',
+          'line-color': mapRoadMajor,
           'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 15, 3.6],
         },
       },
@@ -244,7 +262,7 @@ export function buildDarkMapStyle(params: {
         filter: ['in', 'class', 'motorway', 'trunk'],
         layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#2E4259',
+          'line-color': mapRoadHighway,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 15, 4.8],
         },
       },
@@ -256,7 +274,7 @@ export function buildDarkMapStyle(params: {
         filter: ['==', 'class', 'rail'],
         layout: { visibility: osmVis },
         paint: {
-          'line-color': '#25384C',
+          'line-color': mapRail,
           'line-width': 1.2,
           'line-dasharray': [3, 3],
         },
@@ -276,8 +294,8 @@ export function buildDarkMapStyle(params: {
           'text-max-angle': 30,
         },
         paint: {
-          'text-color': '#738496',
-          'text-halo-color': '#0B1016',
+          'text-color': textMuted,
+          'text-halo-color': bgMain,
           'text-halo-width': 1.4,
         },
       },
@@ -295,8 +313,8 @@ export function buildDarkMapStyle(params: {
           'text-letter-spacing': 0.04,
         },
         paint: {
-          'text-color': '#91A0AF',
-          'text-halo-color': '#0B1016',
+          'text-color': textSecondary,
+          'text-halo-color': bgMain,
           'text-halo-width': 1.8,
         },
       },
@@ -307,7 +325,7 @@ export function buildDarkMapStyle(params: {
         source: 'water',
         layout: { visibility: gridVis },
         paint: {
-          'fill-color': '#102132',
+          'fill-color': mapWater,
           'fill-opacity': 0.65,
         },
       },
@@ -317,7 +335,7 @@ export function buildDarkMapStyle(params: {
         source: 'context',
         layout: { visibility: gridVis },
         paint: {
-          'line-color': '#1D2A38',
+          'line-color': mapContext,
           'line-width': 1.4,
           'line-opacity': 0.72,
         },
@@ -329,11 +347,11 @@ export function buildDarkMapStyle(params: {
         source: 'metro',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#38BDF8',
+          'line-color': accent,
           'line-width': 2.2,
           'line-dasharray': [4, 3],
           'line-offset': -5,
-          'line-opacity': 0.8,
+          'line-opacity': 0.78,
         },
       },
       {
@@ -342,9 +360,9 @@ export function buildDarkMapStyle(params: {
         source: 'roads',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#080C11',
+          'line-color': mapCasing,
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 5, 15, 10],
-          'line-opacity': 0.9,
+          'line-opacity': 0.92,
         },
       },
       {
@@ -353,7 +371,7 @@ export function buildDarkMapStyle(params: {
         source: 'roads',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#334457',
+          'line-color': mapRoadBase,
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3, 15, 6],
         },
       },
@@ -366,7 +384,7 @@ export function buildDarkMapStyle(params: {
         paint: {
           'line-color': ['get', 'congestionColor'],
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3.2, 15, 6.2],
-          'line-opacity': 0.88,
+          'line-opacity': 0.9,
         },
       },
       {
@@ -380,10 +398,10 @@ export function buildDarkMapStyle(params: {
         ],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#A78BFA',
+          'line-color': accent,
           'line-width': ['case', ['==', ['get', 'hasDedicatedBusLane'], true], 3.4, 1.8],
           'line-offset': 4.5,
-          'line-opacity': ['case', ['==', ['get', 'hasDedicatedBusLane'], true], 0.98, 0.72],
+          'line-opacity': ['case', ['==', ['get', 'hasDedicatedBusLane'], true], 0.95, 0.65],
         },
       },
       {
@@ -393,7 +411,7 @@ export function buildDarkMapStyle(params: {
         filter: ['==', ['get', 'isClosed'], true],
         layout: { 'line-cap': 'butt', 'line-join': 'round' },
         paint: {
-          'line-color': '#EF4444',
+          'line-color': flowCongested,
           'line-width': 5.5,
           'line-dasharray': [2, 1.5],
           'line-opacity': 0.95,
@@ -406,7 +424,7 @@ export function buildDarkMapStyle(params: {
         filter: ['==', ['get', 'isSelected'], true],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#38BDF8',
+          'line-color': accent,
           'line-width': 13,
           'line-blur': 4,
           'line-opacity': 0.48,
@@ -419,7 +437,7 @@ export function buildDarkMapStyle(params: {
         filter: ['==', ['get', 'isSelected'], true],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#38BDF8',
+          'line-color': accent,
           'line-width': 3.5,
         },
       },
@@ -428,7 +446,7 @@ export function buildDarkMapStyle(params: {
         type: 'line',
         source: 'roads',
         paint: {
-          'line-color': '#ffffff',
+          'line-color': textPrimary,
           'line-opacity': 0,
           'line-width': 20,
         },
@@ -439,13 +457,13 @@ export function buildDarkMapStyle(params: {
         source: 'intersections',
         paint: {
           'circle-radius': ['case', ['==', ['get', 'isSelected'], true], 10, 6],
-          'circle-color': ['case', ['==', ['get', 'isSelected'], true], '#38BDF8', '#0B1016'],
+          'circle-color': ['case', ['==', ['get', 'isSelected'], true], accent, bgMain],
           'circle-stroke-width': 2,
           'circle-stroke-color': [
             'case',
             ['==', ['get', 'isSelected'], true],
-            '#E7EDF4',
-            ['case', ['==', ['get', 'tsp'], true], '#A78BFA', '#22C55E'],
+            textPrimary,
+            ['case', ['==', ['get', 'tsp'], true], accent, flowFree],
           ],
         },
       },
@@ -458,8 +476,8 @@ export function buildDarkMapStyle(params: {
           'circle-color': [
             'case',
             ['==', ['get', 'isSelected'], true],
-            '#0B1016',
-            ['case', ['==', ['get', 'tsp'], true], '#A78BFA', '#22C55E'],
+            bgMain,
+            ['case', ['==', ['get', 'tsp'], true], accent, flowFree],
           ],
         },
       },

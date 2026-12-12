@@ -1,7 +1,7 @@
 import { ScatterplotLayer } from '@deck.gl/layers';
 import type { CityNetwork } from '../../types/simulation';
 import type { TrafficFlow } from '../../types/traffic';
-import { getCongestionColor } from '../../utils/formatters';
+import { getCongestionColor, getThemeColor } from '../../utils/formatters';
 
 interface FlowParticle {
   position: [number, number];
@@ -23,6 +23,7 @@ function interpolatePolyline(coords: [number, number][], t: number): [number, nu
 
 function hexToRgba(hex: string, alpha = 230): [number, number, number, number] {
   const clean = hex.replace('#', '');
+  if (clean.length < 6) return [34, 211, 238, alpha];
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
@@ -35,6 +36,7 @@ export function buildTrafficFlowLayer(
   tick: number
 ) {
   const particles: FlowParticle[] = [];
+  const accentHex = getThemeColor('--color-accent');
 
   for (const road of network.roads) {
     const st = flows[road.id];
@@ -43,7 +45,7 @@ export function buildTrafficFlowLayer(
     const speedNorm = Math.max(0.25, st.avgSpeedKmh / 36);
     const count = Math.max(2, Math.min(7, Math.round(st.volumeVph / 620)));
     const baseColor = st.hasDedicatedBusLane
-      ? hexToRgba('#C4B5FD', 235)
+      ? hexToRgba(accentHex, 235)
       : hexToRgba(getCongestionColor(st.congestionLevel), 230);
 
     for (let i = 0; i < count; i++) {

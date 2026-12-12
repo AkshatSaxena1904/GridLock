@@ -14,21 +14,21 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#38BDF8] text-[#08121B] hover:bg-[#57C9FA] active:bg-[#22B0EE] font-medium border border-[#38BDF8]',
+    'bg-accent text-accent-contrast hover:bg-accent-hover active:bg-accent-active font-medium border border-accent',
   secondary:
-    'bg-[#121B25] text-[#E7EDF4] hover:bg-[#182330] active:bg-[#0D141C] border border-[#253341] hover:border-[#34475B] font-medium',
+    'bg-bg-surface/90 text-text-primary hover:bg-bg-elevated border border-border-subtle hover:border-border-strong font-medium',
   ghost:
-    'bg-transparent text-[#91A0AF] hover:text-[#E7EDF4] hover:bg-[#121B25] border border-transparent font-medium',
+    'bg-transparent text-text-secondary hover:text-text-primary hover:bg-bg-glass-hover border border-transparent font-medium',
   danger:
-    'bg-[#EF4444]/12 text-[#FCA5A5] hover:bg-[#EF4444]/20 border border-[#EF4444]/35 font-medium',
+    'bg-flow-congested/12 text-flow-congested hover:bg-flow-congested/20 border border-flow-congested/35 font-medium',
   'accent-outline':
-    'bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/18 border border-[#38BDF8]/35 font-medium',
+    'bg-accent/12 text-accent hover:bg-accent/20 border border-border-strong font-medium',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  xs: 'h-7 px-2.5 text-[11px] gap-1.5 rounded-[5px]',
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-[5px]',
-  md: 'h-9 px-4 text-[13px] gap-2 rounded-[6px]',
+  xs: 'h-7 px-2.5 text-xs gap-1.5 rounded-control',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-control',
+  md: 'h-9 px-4 text-sm gap-2 rounded-control',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -47,7 +47,7 @@ export const Button: React.FC<ButtonProps> = ({
       type={rest.type ?? 'button'}
       disabled={disabled}
       className={clsx(
-        'inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8]',
+        'inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent',
         variantClasses[variant],
         sizeClasses[size],
         fullWidth && 'w-full',

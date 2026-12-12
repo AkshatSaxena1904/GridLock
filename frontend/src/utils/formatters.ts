@@ -87,18 +87,25 @@ export function formatRoadType(type: RoadType): string {
   }
 }
 
+export function getThemeColor(token: string): string {
+  if (typeof window === 'undefined') return '';
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(token)
+    .trim();
+}
+
 export function getCongestionColor(level: CongestionLevel): string {
   switch (level) {
     case 'low':
-      return '#22C55E';
+      return getThemeColor('--color-flow-free');
     case 'medium':
-      return '#F59E0B';
+      return getThemeColor('--color-flow-moderate');
     case 'high':
-      return '#EF4444';
+      return getThemeColor('--color-flow-congested');
     case 'severe':
-      return '#DC2626';
+      return getThemeColor('--color-flow-severe');
     case 'closed':
-      return '#64748B';
+      return getThemeColor('--color-flow-closed');
   }
 }
 
@@ -141,14 +148,14 @@ export function formatReviewStage(stage: ReviewStage): {
 } {
   switch (stage) {
     case 'draft':
-      return { label: 'Draft', color: '#91A0AF' };
+      return { label: 'Draft', color: getThemeColor('--color-text-secondary') };
     case 'technical_review':
-      return { label: 'Technical review', color: '#38BDF8' };
+      return { label: 'Technical review', color: getThemeColor('--color-accent') };
     case 'authority_review':
-      return { label: 'Authority review', color: '#F59E0B' };
+      return { label: 'Authority review', color: getThemeColor('--color-flow-moderate') };
     case 'approved':
-      return { label: 'Approved', color: '#22C55E' };
+      return { label: 'Approved', color: getThemeColor('--color-flow-free') };
     case 'revision_requested':
-      return { label: 'Revision requested', color: '#EF4444' };
+      return { label: 'Revision requested', color: getThemeColor('--color-flow-congested') };
   }
 }

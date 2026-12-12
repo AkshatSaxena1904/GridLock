@@ -2,7 +2,7 @@ import React from 'react';
 import type { CityNetwork } from '../../types/simulation';
 import type { MapLayerId, TrafficFlow } from '../../types/traffic';
 import type { SelectedTarget } from '../../store/useProjectStore';
-import { getCongestionColor } from '../../utils/formatters';
+import { getCongestionColor, getThemeColor } from '../../utils/formatters';
 
 interface FallbackSvgMapProps {
   network: CityNetwork;
@@ -10,7 +10,6 @@ interface FallbackSvgMapProps {
   layerVisible: Record<MapLayerId, boolean>;
   selectedTarget: SelectedTarget | null;
   onSelectTarget: (target: SelectedTarget) => void;
-  onHoverName: (name: string | null) => void;
   zoom: number;
 }
 
@@ -20,7 +19,6 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
   layerVisible,
   selectedTarget,
   onSelectTarget,
-  onHoverName,
   zoom,
 }) => {
   const [minLng, minLat] = network.bounds[0];
@@ -48,16 +46,23 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
       .join(' ');
 
   const scale = Math.max(0.75, Math.min(1.8, 1 + (zoom - network.zoom) * 0.18));
+  const accent = getThemeColor('--color-accent');
+  const flowFree = getThemeColor('--color-flow-free');
+  const flowCongested = getThemeColor('--color-flow-congested');
+  const roadBase = getThemeColor('--color-map-road-base');
+  const casing = getThemeColor('--color-map-casing');
+  const bgMain = getThemeColor('--color-bg-main');
+  const textPrimary = getThemeColor('--color-text-primary');
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-full bg-[#0B1016]"
+      className="w-full h-full bg-bg-main"
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
         <pattern id="gis-grid-fallback" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#141F2B" strokeWidth="1" />
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--color-map-grid)" strokeWidth="1" />
         </pattern>
       </defs>
       <rect width={width} height={height} fill="url(#gis-grid-fallback)" />
@@ -69,8 +74,8 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
           <path
             key={`water-${idx}`}
             d={`${toPath(poly)} Z`}
-            fill="#102132"
-            stroke="#1A334B"
+            fill="var(--color-map-water)"
+            stroke="var(--color-map-context)"
             strokeWidth="1"
           />
         ))}
@@ -80,7 +85,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
             key={`ctx-${idx}`}
             d={toPath(seg)}
             fill="none"
-            stroke="#1D2A38"
+            stroke="var(--color-map-context)"
             strokeWidth="2"
             strokeLinecap="round"
           />
@@ -92,7 +97,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
               key={`metro-${idx}`}
               d={toPath(line.coordinates)}
               fill="none"
-              stroke="#38BDF8"
+              stroke={accent}
               strokeWidth="2.4"
               strokeDasharray="8 6"
               strokeOpacity="0.72"
@@ -108,22 +113,20 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
             const color =
               layerVisible.trafficCongestion && st
                 ? getCongestionColor(st.congestionLevel)
-                : '#475569';
+                : roadBase;
 
             return (
               <g
                 key={road.id}
                 className="cursor-pointer"
                 onClick={() => onSelectTarget({ type: 'road', id: road.id })}
-                onMouseEnter={() => onHoverName(road.name)}
-                onMouseLeave={() => onHoverName(null)}
               >
                 <path d={d} fill="none" stroke="transparent" strokeWidth="18" />
                 {isSelected && (
                   <path
                     d={d}
                     fill="none"
-                    stroke="#38BDF8"
+                    stroke={accent}
                     strokeWidth="13"
                     strokeOpacity="0.28"
                     strokeLinecap="round"
@@ -132,7 +135,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                 <path
                   d={d}
                   fill="none"
-                  stroke="#080C11"
+                  stroke={casing}
                   strokeWidth="8.5"
                   strokeLinecap="round"
                 />
@@ -140,7 +143,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                   <path
                     d={d}
                     fill="none"
-                    stroke="#EF4444"
+                    stroke={flowCongested}
                     strokeWidth="5"
                     strokeDasharray="8 6"
                   />
@@ -158,7 +161,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                   <path
                     d={d}
                     fill="none"
-                    stroke="#A78BFA"
+                    stroke={accent}
                     strokeWidth={st?.hasDedicatedBusLane ? '2.6' : '1.4'}
                     strokeDasharray={st?.hasDedicatedBusLane ? undefined : '4 4'}
                     transform="translate(0, 4)"
@@ -168,7 +171,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                   <path
                     d={d}
                     fill="none"
-                    stroke="#38BDF8"
+                    stroke={accent}
                     strokeWidth="2.4"
                     strokeLinecap="round"
                   />
@@ -187,24 +190,22 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                 key={node.id}
                 className="cursor-pointer"
                 onClick={() => onSelectTarget({ type: 'intersection', id: node.id })}
-                onMouseEnter={() => onHoverName(node.name)}
-                onMouseLeave={() => onHoverName(null)}
               >
                 <circle cx={cx} cy={cy} r={14} fill="transparent" />
                 {isSelected && (
-                  <circle cx={cx} cy={cy} r={12} fill="#38BDF8" fillOpacity="0.25" />
+                  <circle cx={cx} cy={cy} r={12} fill={accent} fillOpacity="0.25" />
                 )}
                 <circle
                   cx={cx}
                   cy={cy}
                   r={isSelected ? 7.5 : 5.5}
-                  fill={isSelected ? '#38BDF8' : '#0B1016'}
+                  fill={isSelected ? accent : bgMain}
                   stroke={
                     isSelected
-                      ? '#E7EDF4'
+                      ? textPrimary
                       : node.signalTiming.transitSignalPriority
-                        ? '#A78BFA'
-                        : '#22C55E'
+                        ? accent
+                        : flowFree
                   }
                   strokeWidth="2"
                 />
