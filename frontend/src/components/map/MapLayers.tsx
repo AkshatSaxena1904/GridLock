@@ -33,8 +33,8 @@ export const MapLayers: React.FC = () => {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-medium text-[#E7EDF4]">Map layers</span>
-        <span className="text-[11px] font-mono text-[#738496]">
+        <span className="text-xs font-medium text-text-primary">Map layers</span>
+        <span className="text-xs text-text-muted tabular-nums">
           {visibleCount}/{layers.length}
         </span>
       </div>
@@ -48,37 +48,31 @@ export const MapLayers: React.FC = () => {
               type="button"
               onClick={() => toggleLayer(layer.id)}
               className={clsx(
-                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[5px] border text-left transition-colors cursor-pointer group',
+                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-control border text-left transition-colors cursor-pointer group',
                 layer.visible
-                  ? 'bg-[#121B25] border-[#253341]/90 hover:border-[#34475B]'
-                  : 'bg-[#0B1016] border-transparent opacity-60 hover:opacity-90'
+                  ? 'bg-bg-surface/80 border-border-subtle hover:border-border-strong'
+                  : 'bg-transparent border-transparent opacity-55 hover:opacity-90'
               )}
             >
-              <span
-                className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: layer.visible ? layer.color : '#475569' }}
-              />
               <Icon
                 className={clsx(
                   'w-3.5 h-3.5 shrink-0',
-                  layer.visible ? 'text-[#E7EDF4]' : 'text-[#5F7184]'
+                  layer.visible ? 'text-accent' : 'text-text-muted'
                 )}
               />
-              <div className="min-w-0 flex-1">
-                <div
-                  className={clsx(
-                    'text-[12px] font-medium truncate',
-                    layer.visible ? 'text-[#E7EDF4]' : 'text-[#91A0AF]'
-                  )}
-                >
-                  {layer.label}
-                </div>
-              </div>
-              <span className="shrink-0 text-[#738496] group-hover:text-[#E7EDF4]">
+              <span
+                className={clsx(
+                  'text-xs font-medium truncate flex-1',
+                  layer.visible ? 'text-text-primary' : 'text-text-secondary'
+                )}
+              >
+                {layer.label}
+              </span>
+              <span className="shrink-0 text-text-muted group-hover:text-text-primary">
                 {layer.visible ? (
-                  <Eye className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <Eye className="w-3.5 h-3.5 text-accent" />
                 ) : (
-                  <EyeOff className="w-3.5 h-3.5 text-[#5F7184]" />
+                  <EyeOff className="w-3.5 h-3.5 text-text-muted" />
                 )}
               </span>
             </button>

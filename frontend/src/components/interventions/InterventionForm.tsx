@@ -43,48 +43,48 @@ const INTERVENTION_OPTIONS: {
     type: 'bus_lane',
     label: 'Bus Lane',
     icon: Bus,
-    accent: 'text-[#A78BFA]',
-    activeBorder: 'border-[#A78BFA] bg-[#A78BFA]/12',
+    accent: 'text-accent',
+    activeBorder: 'border-accent bg-accent/12',
     defaultCostLakhs: 185,
   },
   {
     type: 'signal_timing',
     label: 'Signal & TSP',
     icon: TrafficCone,
-    accent: 'text-[#22C55E]',
-    activeBorder: 'border-[#22C55E] bg-[#22C55E]/12',
+    accent: 'text-flow-free',
+    activeBorder: 'border-flow-free bg-flow-free/12',
     defaultCostLakhs: 52,
   },
   {
     type: 'footpath_improvement',
-    label: 'Footpath & Auto Bay',
+    label: 'Footpath & Bay',
     icon: Footprints,
-    accent: 'text-[#38BDF8]',
-    activeBorder: 'border-[#38BDF8] bg-[#38BDF8]/12',
+    accent: 'text-accent',
+    activeBorder: 'border-accent bg-accent/12',
     defaultCostLakhs: 130,
   },
   {
     type: 'road_closure',
-    label: 'Pedestrian / Restrict',
+    label: 'Restrict / Ped',
     icon: Ban,
-    accent: 'text-[#EF4444]',
-    activeBorder: 'border-[#EF4444] bg-[#EF4444]/12',
+    accent: 'text-flow-congested',
+    activeBorder: 'border-flow-congested bg-flow-congested/12',
     defaultCostLakhs: 240,
   },
   {
     type: 'junction_redesign',
-    label: 'Junction Redesign',
+    label: 'Junction Design',
     icon: GitFork,
-    accent: 'text-[#38BDF8]',
-    activeBorder: 'border-[#38BDF8] bg-[#38BDF8]/12',
+    accent: 'text-accent',
+    activeBorder: 'border-accent bg-accent/12',
     defaultCostLakhs: 195,
   },
   {
     type: 'speed_limit',
     label: 'Speed & Parking',
     icon: Gauge,
-    accent: 'text-[#F59E0B]',
-    activeBorder: 'border-[#F59E0B] bg-[#F59E0B]/12',
+    accent: 'text-flow-moderate',
+    activeBorder: 'border-flow-moderate bg-flow-moderate/12',
     defaultCostLakhs: 38,
   },
 ];
@@ -98,7 +98,6 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
 
   const [activeForm, setActiveForm] = useState<SupportedFormType | null>(null);
 
-  // Form states
   const [busDirection, setBusDirection] = useState<'inbound' | 'outbound' | 'bidirectional'>('bidirectional');
   const [busEnforcement, setBusEnforcement] = useState<'dedicated_24h' | 'peak_only'>('dedicated_24h');
   const [busLanes, setBusLanes] = useState<1 | 2>(1);
@@ -218,7 +217,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
         targetName: targetRoad.name,
         type: 'bus_lane',
         label: busEnforcement === 'dedicated_24h' ? '24h Dedicated Bus Lane' : 'Peak-Hour Bus Lane',
-        summary: `${busLanes} lane · ${busDirection} · ${busEnforcement === 'dedicated_24h' ? '24h' : 'Peak IST'}`,
+        summary: `${busLanes} lane · ${busDirection} · ${busEnforcement === 'dedicated_24h' ? '24h' : 'Peak'}`,
         enabled: true,
         estimatedCostInrLakhs: costLakhs,
         config: {
@@ -304,12 +303,12 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-medium text-[#E7EDF4]">Add intervention</span>
+        <span className="text-xs font-medium text-text-primary">Add intervention</span>
         {activeForm && (
           <button
             type="button"
             onClick={() => setActiveForm(null)}
-            className="text-[11px] text-[#91A0AF] hover:text-[#E7EDF4] inline-flex items-center gap-0.5 cursor-pointer"
+            className="text-[11px] text-text-secondary hover:text-text-primary inline-flex items-center gap-0.5 cursor-pointer"
           >
             <X className="w-3 h-3" /> Close
           </button>
@@ -326,14 +325,14 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
               type="button"
               onClick={() => setActiveForm(isOpen ? null : btn.type)}
               className={clsx(
-                'flex items-center gap-2 px-2.5 py-2 rounded-[5px] border text-left transition-colors cursor-pointer',
+                'flex items-center gap-gap px-2.5 py-2 rounded-control border text-left transition-colors cursor-pointer',
                 isOpen
                   ? btn.activeBorder
-                  : 'bg-[#121B25] border-[#253341] hover:border-[#34475B]'
+                  : 'bg-bg-surface/80 border-border-subtle hover:border-border-strong'
               )}
             >
               <Icon className={clsx('w-3.5 h-3.5 shrink-0', btn.accent)} />
-              <span className="text-[11px] font-medium text-[#E7EDF4] truncate">
+              <span className="text-[11px] font-medium text-text-primary truncate">
                 {btn.label}
               </span>
             </button>
@@ -351,18 +350,18 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
             transition={{ duration: 0.16 }}
             className="overflow-hidden"
           >
-            <div className="mt-1 p-3 rounded-[6px] bg-[#0B1016] border border-[#38BDF8]/40 space-y-3">
+            <div className="mt-1 p-card rounded-control bg-bg-main/70 border border-border-strong space-y-3">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-[#E7EDF4]">{activeMeta.label}</span>
-                <span className="font-mono text-[10px] text-[#91A0AF]">
-                  Est. {formatInrLakhs(activeMeta.defaultCostLakhs)}
+                <span className="font-semibold text-text-primary">{activeMeta.label}</span>
+                <span className="text-text-secondary tabular-nums">
+                  {formatInrLakhs(activeMeta.defaultCostLakhs)}
                 </span>
               </div>
 
               {!isJunctionForm && (
-                <div className="text-[11px] text-[#91A0AF] bg-[#121B25] px-2 py-1.5 rounded-[5px] border border-[#253341] truncate">
+                <div className="text-[11px] text-text-secondary bg-bg-surface/80 px-2.5 py-1.5 rounded-control border border-border-subtle truncate">
                   Corridor:{' '}
-                  <strong className="text-[#E7EDF4]">
+                  <strong className="text-text-primary">
                     {selectedRoad?.name ?? network.roads[0]?.name}
                   </strong>
                 </div>
@@ -377,34 +376,34 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                         type="button"
                         onClick={() => setBusDirection(dir)}
                         className={clsx(
-                          'py-1 rounded text-[11px] border capitalize cursor-pointer',
+                          'py-1 rounded-control text-[11px] border capitalize cursor-pointer',
                           busDirection === dir
-                            ? 'bg-[#A78BFA]/20 border-[#A78BFA] text-[#E7EDF4]'
-                            : 'bg-[#121B25] border-[#253341] text-[#91A0AF]'
+                            ? 'bg-accent/15 border-accent text-text-primary'
+                            : 'bg-bg-surface/80 border-border-subtle text-text-secondary'
                         )}
                       >
                         {dir}
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-gap">
                     <select
                       value={busEnforcement}
                       onChange={(e) =>
                         setBusEnforcement(e.target.value as 'dedicated_24h' | 'peak_only')
                       }
-                      className="h-8 px-2 bg-[#121B25] border border-[#253341] rounded text-[11px] text-[#E7EDF4]"
+                      className="h-8 px-2 bg-bg-surface border border-border-subtle rounded-control text-[11px] text-text-primary"
                     >
                       <option value="dedicated_24h">24h Dedicated</option>
-                      <option value="peak_only">Peak Hours (IST)</option>
+                      <option value="peak_only">Peak Hours</option>
                     </select>
                     <select
                       value={busLanes}
                       onChange={(e) => setBusLanes(Number(e.target.value) as 1 | 2)}
-                      className="h-8 px-2 bg-[#121B25] border border-[#253341] rounded text-[11px] text-[#E7EDF4]"
+                      className="h-8 px-2 bg-bg-surface border border-border-subtle rounded-control text-[11px] text-text-primary"
                     >
-                      <option value={1}>1 Lane Converted</option>
-                      <option value={2}>2 Lanes (Center BRT)</option>
+                      <option value={1}>1 Lane</option>
+                      <option value={2}>2 Lanes</option>
                     </select>
                   </div>
                 </div>
@@ -414,8 +413,8 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                 <div className="space-y-2.5 text-xs">
                   <div>
                     <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-[#91A0AF]">Target Footpath Width</span>
-                      <span className="font-mono text-[#38BDF8]">{footpathWidth.toFixed(1)} m</span>
+                      <span className="text-text-secondary">Footpath Width</span>
+                      <span className="text-accent tabular-nums">{footpathWidth.toFixed(1)} m</span>
                     </div>
                     <input
                       type="range"
@@ -427,23 +426,23 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                       className="w-full gis-slider"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                  <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={raisedCrossings}
                       onChange={(e) => setRaisedCrossings(e.target.checked)}
-                      className="accent-[#38BDF8]"
+                      className="accent-accent"
                     />
-                    Add raised tabletop pedestrian crossings
+                    Raised tabletop crossings
                   </label>
-                  <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                  <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={autoBay}
                       onChange={(e) => setAutoBay(e.target.checked)}
-                      className="accent-[#38BDF8]"
+                      className="accent-accent"
                     />
-                    Carve dedicated auto-rickshaw &amp; metro feeder bay
+                    Dedicated auto &amp; feeder bay
                   </label>
                 </div>
               )}
@@ -457,24 +456,24 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                         e.target.value as 'full_pedestrian' | 'emergency_only' | 'peak_hours'
                       )
                     }
-                    className="w-full h-8 px-2 bg-[#121B25] border border-[#253341] rounded text-[11px] text-[#E7EDF4]"
+                    className="w-full h-8 px-2 bg-bg-surface border border-border-subtle rounded-control text-[11px] text-text-primary"
                   >
                     <option value="full_pedestrian">Pedestrian-Only Street</option>
-                    <option value="emergency_only">Emergency &amp; Freight Window Only</option>
-                    <option value="peak_hours">Peak Hours Restriction (IST)</option>
+                    <option value="emergency_only">Emergency &amp; Freight Only</option>
+                    <option value="peak_hours">Peak Hours Restriction</option>
                   </select>
-                  <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                  <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={allowTransit}
                       onChange={(e) => setAllowTransit(e.target.checked)}
-                      className="accent-[#38BDF8]"
+                      className="accent-accent"
                     />
-                    Permit city buses &amp; electric feeders
+                    Permit city buses &amp; feeders
                   </label>
-                  <div className="flex items-start gap-1.5 text-[10px] text-[#F59E0B] bg-[#F59E0B]/10 border border-[#F59E0B]/25 rounded p-2">
+                  <div className="flex items-start gap-1.5 text-[11px] text-flow-moderate bg-flow-moderate/10 border border-flow-moderate/25 rounded-control p-2">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>~72% of displaced private vehicles &amp; 2Ws redistribute to adjacent streets.</span>
+                    <span>Displaced private traffic redistributes to parallel streets.</span>
                   </div>
                 </div>
               )}
@@ -487,7 +486,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                       setJunctionId(e.target.value);
                       selectTarget({ type: 'intersection', id: e.target.value });
                     }}
-                    className="w-full h-8 px-2 bg-[#121B25] border border-[#253341] rounded text-[11px] text-[#E7EDF4]"
+                    className="w-full h-8 px-2 bg-bg-surface border border-border-subtle rounded-control text-[11px] text-text-primary"
                   >
                     {network.intersections.map((node) => (
                       <option key={node.id} value={node.id}>
@@ -500,8 +499,8 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                     <>
                       <div>
                         <div className="flex justify-between text-[11px] mb-1">
-                          <span className="text-[#91A0AF]">Cycle Length</span>
-                          <span className="font-mono text-[#E7EDF4]">{cycleLength} s</span>
+                          <span className="text-text-secondary">Cycle Length</span>
+                          <span className="text-text-primary tabular-nums">{cycleLength} s</span>
                         </div>
                         <input
                           type="range"
@@ -515,8 +514,8 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                       </div>
                       <div>
                         <div className="flex justify-between text-[11px] mb-1">
-                          <span className="text-[#91A0AF]">Arterial Green Split</span>
-                          <span className="font-mono text-[#22C55E]">{greenSplit}%</span>
+                          <span className="text-text-secondary">Arterial Green Split</span>
+                          <span className="text-flow-free tabular-nums">{greenSplit}%</span>
                         </div>
                         <input
                           type="range"
@@ -528,14 +527,14 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                           className="w-full gis-slider"
                         />
                       </div>
-                      <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                      <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                         <input
                           type="checkbox"
                           checked={tspEnabled}
                           onChange={(e) => setTspEnabled(e.target.checked)}
-                          className="accent-[#A78BFA]"
+                          className="accent-accent"
                         />
-                        Enable Bus Signal Priority (TSP)
+                        Enable Bus Signal Priority
                       </label>
                     </>
                   ) : (
@@ -550,20 +549,20 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                               | 'bus_queue_jump'
                           )
                         }
-                        className="w-full h-8 px-2 bg-[#121B25] border border-[#253341] rounded text-[11px] text-[#E7EDF4]"
+                        className="w-full h-8 px-2 bg-bg-surface border border-border-subtle rounded-control text-[11px] text-text-primary"
                       >
-                        <option value="channelised_left">Channelised Free-Left Turn Islands</option>
-                        <option value="protected_pedestrian">All-Walk Protected Pedestrian Phase</option>
-                        <option value="bus_queue_jump">Bus Queue-Jump Pre-Signal Bay</option>
+                        <option value="channelised_left">Channelised Free-Left Islands</option>
+                        <option value="protected_pedestrian">Protected Pedestrian Phase</option>
+                        <option value="bus_queue_jump">Bus Queue-Jump Bay</option>
                       </select>
-                      <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                      <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                         <input
                           type="checkbox"
                           checked={signalSync}
                           onChange={(e) => setSignalSync(e.target.checked)}
-                          className="accent-[#38BDF8]"
+                          className="accent-accent"
                         />
-                        Synchronise adjacent corridor signals
+                        Synchronise corridor signals
                       </label>
                     </>
                   )}
@@ -574,8 +573,8 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                 <div className="space-y-2.5 text-xs">
                   <div>
                     <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-[#91A0AF]">Posted Speed Limit</span>
-                      <span className="font-mono text-[#F59E0B]">{newSpeedLimit} km/h</span>
+                      <span className="text-text-secondary">Speed Limit</span>
+                      <span className="text-flow-moderate tabular-nums">{newSpeedLimit} km/h</span>
                     </div>
                     <input
                       type="range"
@@ -587,23 +586,23 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                       className="w-full gis-slider"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                  <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={trafficCalming}
                       onChange={(e) => setTrafficCalming(e.target.checked)}
-                      className="accent-[#F59E0B]"
+                      className="accent-accent"
                     />
-                    Add physical speed calming &amp; kerb extensions
+                    Physical speed calming
                   </label>
-                  <label className="flex items-center gap-2 text-[11px] text-[#E7EDF4] cursor-pointer">
+                  <label className="flex items-center gap-gap text-[11px] text-text-primary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={noParking}
                       onChange={(e) => setNoParking(e.target.checked)}
-                      className="accent-[#38BDF8]"
+                      className="accent-accent"
                     />
-                    Enforce no-parking zone to recover carriageway width
+                    Enforce no-parking zone
                   </label>
                 </div>
               )}
