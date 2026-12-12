@@ -5,7 +5,7 @@ import type { CityNetwork, ScenarioViewMode } from '../../types/simulation';
 import type { MapLayer, MapLayerId, TrafficFlow } from '../../types/traffic';
 import type { SelectedTarget } from '../../store/useProjectStore';
 import { useAppStore } from '../../store/useAppStore';
-import { MapControls } from './MapControls';
+import type { MapControlActions } from './MapControls';
 import { FallbackSvgMap } from './FallbackSvgMap';
 import {
   OSM_BASEMAP_LAYER_IDS,
@@ -26,7 +26,7 @@ interface MapViewProps {
   onSelectTarget: (target: SelectedTarget) => void;
   viewMode: ScenarioViewMode;
   isSimulating?: boolean;
-  compactHud?: boolean;
+  onControlsReady?: (actions: MapControlActions) => void;
 }
 
 function isWebGLSupported(): boolean {
@@ -47,9 +47,8 @@ export const MapView: React.FC<MapViewProps> = ({
   layers,
   selectedTarget,
   onSelectTarget,
-  viewMode,
   isSimulating = false,
-  compactHud = false,
+  onControlsReady,
 }) => {
   const basemapStyle = useAppStore((s) => s.basemapStyle);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -59,9 +58,7 @@ export const MapView: React.FC<MapViewProps> = ({
 
   const [useFallback, setUseFallback] = useState<boolean>(() => !isWebGLSupported());
   const [zoom, setZoom] = useState<number>(network.zoom);
-  const [center, setCenter] = useState<[number, number]>(network.center);
   const [is3D, setIs3D] = useState<boolean>(network.pitch > 0);
-  const [hoveredName, setHoveredName] = useState<string | null>(null);
 
   const layerVisible = useMemo(() => {
     const map: Record<MapLayerId, boolean> = {
@@ -94,7 +91,6 @@ export const MapView: React.FC<MapViewProps> = ({
   const onSelectTargetRef = useRef(onSelectTarget);
   onSelectTargetRef.current = onSelectTarget;
 
-  // Initialize MapLibre GL JS + deck.gl MapboxOverlay
   useEffect(() => {
     if (useFallback || !containerRef.current) return;
 
@@ -106,7 +102,7 @@ export const MapView: React.FC<MapViewProps> = ({
         zoom: network.zoom,
         pitch: network.pitch,
         bearing: network.bearing,
-        attributionControl: { compact: true },
+        attributionControl: false,
         style: buildDarkMapStyle({
           basemapStyle,
           waterGeoJson,
@@ -135,8 +131,6 @@ export const MapView: React.FC<MapViewProps> = ({
     });
 
     map.on('move', () => {
-      const c = map.getCenter();
-      setCenter([c.lng, c.lat]);
       setZoom(map.getZoom());
     });
 
@@ -152,14 +146,11 @@ export const MapView: React.FC<MapViewProps> = ({
       if (id) onSelectTargetRef.current({ type: 'road', id: String(id) });
     });
 
-    const handleEnter = (e: maplibregl.MapLayerMouseEvent) => {
+    const handleEnter = () => {
       map.getCanvas().style.cursor = 'pointer';
-      const name = e.features?.[0]?.properties?.name;
-      if (name) setHoveredName(String(name));
     };
     const handleLeave = () => {
       map.getCanvas().style.cursor = '';
-      setHoveredName(null);
     };
 
     map.on('mouseenter', 'road-hit-target', handleEnter);
@@ -180,11 +171,9 @@ export const MapView: React.FC<MapViewProps> = ({
       map.remove();
       mapRef.current = null;
     };
-    // Re-create map only when switching city or fallback state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network.cityId, useFallback]);
 
-  // Sync GeoJSON data & layer visibility dynamically
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoadedRef.current) return;
@@ -217,7 +206,6 @@ export const MapView: React.FC<MapViewProps> = ({
     setVis('context-roads', !showOsm);
   }, [roadsGeoJson, intersectionsGeoJson, layerVisible, basemapStyle]);
 
-  // Guarded deck.gl flow animation loop (pauses when disabled or tab hidden, throttled ~30fps)
   useEffect(() => {
     if (useFallback) return;
 
@@ -265,10 +253,6 @@ export const MapView: React.FC<MapViewProps> = ({
     else setZoom((z) => Math.max(11, z - 0.6));
   }, []);
 
-  const handleResetNorth = useCallback(() => {
-    mapRef.current?.easeTo({ bearing: 0, duration: 300 });
-  }, []);
-
   const handleFitNetwork = useCallback(() => {
     if (mapRef.current) {
       mapRef.current.flyTo({
@@ -280,7 +264,6 @@ export const MapView: React.FC<MapViewProps> = ({
       });
     } else {
       setZoom(network.zoom);
-      setCenter(network.center);
     }
   }, [network, is3D]);
 
@@ -292,31 +275,19 @@ export const MapView: React.FC<MapViewProps> = ({
     });
   }, []);
 
-  return (
-    <div className="relative w-full h-full bg-[#0B1016] overflow-hidden select-none">
-      {!compactHud && (
-        <div className="absolute top-3 left-3 z-20 flex items-center gap-2 pointer-events-none">
-          <div className="bg-[#0D141C]/95 border border-[#253341] rounded-[5px] px-2.5 py-1.5 flex items-center gap-2 shadow-lg">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                viewMode === 'modified' ? 'bg-[#38BDF8]' : 'bg-[#91A0AF]'
-              }`}
-            />
-            <span className="text-[12px] font-medium text-[#E7EDF4]">
-              {viewMode === 'modified' ? 'Proposed scenario' : 'Observed baseline'}
-            </span>
-            <span className="text-[11px] text-[#738496] border-l border-[#253341] pl-2">
-              {network.cityName}
-            </span>
-          </div>
-          {hoveredName && (
-            <div className="bg-[#121B25]/95 border border-[#38BDF8]/40 rounded-[5px] px-2.5 py-1.5 text-[12px] font-medium text-[#E7EDF4] shadow-lg">
-              {hoveredName}
-            </div>
-          )}
-        </div>
-      )}
+  useEffect(() => {
+    onControlsReady?.({
+      zoomIn: handleZoomIn,
+      zoomOut: handleZoomOut,
+      fitNetwork: handleFitNetwork,
+      toggle3D: handleToggle3D,
+      is3D,
+      isFallback: useFallback,
+    });
+  }, [onControlsReady, handleZoomIn, handleZoomOut, handleFitNetwork, handleToggle3D, is3D, useFallback]);
 
+  return (
+    <div className="relative w-full h-full bg-bg-main overflow-hidden select-none">
       {useFallback ? (
         <FallbackSvgMap
           network={network}
@@ -324,24 +295,11 @@ export const MapView: React.FC<MapViewProps> = ({
           layerVisible={layerVisible}
           selectedTarget={selectedTarget}
           onSelectTarget={onSelectTarget}
-          onHoverName={setHoveredName}
           zoom={zoom}
         />
       ) : (
         <div ref={containerRef} className="w-full h-full" />
       )}
-
-      <MapControls
-        onZoomIn={handleZoomIn}
-        onZoomOut={handleZoomOut}
-        onResetNorth={handleResetNorth}
-        onFitNetwork={handleFitNetwork}
-        onToggle3D={handleToggle3D}
-        is3D={is3D}
-        zoom={zoom}
-        center={center}
-        isFallback={useFallback}
-      />
     </div>
   );
 };

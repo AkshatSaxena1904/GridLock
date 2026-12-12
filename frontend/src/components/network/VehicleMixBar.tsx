@@ -13,13 +13,13 @@ const SEGMENTS: {
     'twoWheelerPct' | 'carPct' | 'autoRickshawPct' | 'busPct' | 'truckPct'
   >;
   label: string;
-  color: string;
+  colorClass: string;
 }[] = [
-  { key: 'twoWheelerPct', label: 'Two-wheelers', color: '#38BDF8' },
-  { key: 'carPct', label: 'Cars', color: '#64748B' },
-  { key: 'autoRickshawPct', label: 'Auto-rickshaws', color: '#F59E0B' },
-  { key: 'busPct', label: 'City buses', color: '#A78BFA' },
-  { key: 'truckPct', label: 'Trucks / LCV', color: '#94A3B8' },
+  { key: 'twoWheelerPct', label: 'Two-wheelers', colorClass: 'bg-accent' },
+  { key: 'carPct', label: 'Cars', colorClass: 'bg-text-muted' },
+  { key: 'autoRickshawPct', label: 'Auto-rickshaws', colorClass: 'bg-flow-moderate' },
+  { key: 'busPct', label: 'City buses', colorClass: 'bg-flow-free' },
+  { key: 'truckPct', label: 'Trucks', colorClass: 'bg-text-secondary' },
 ];
 
 export const VehicleMixBar: React.FC<VehicleMixBarProps> = ({
@@ -29,56 +29,47 @@ export const VehicleMixBar: React.FC<VehicleMixBarProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-[#91A0AF]">Indian vehicle composition</span>
-        <span className="font-mono text-[10px] text-[#738496]">IRC-106 MIX</span>
+        <span className="text-text-secondary">Vehicle mix</span>
       </div>
 
-      {/* Stacked proportion bar */}
-      <div className="h-2 w-full rounded-[3px] overflow-hidden flex bg-[#0B1016] gap-[1px]">
+      <div className="h-2 w-full rounded-control overflow-hidden flex bg-bg-main gap-0.5">
         {SEGMENTS.map((seg) => (
           <div
             key={seg.key}
-            style={{
-              width: `${composition[seg.key]}%`,
-              backgroundColor: seg.color,
-            }}
+            className={seg.colorClass}
+            style={{ width: `${composition[seg.key]}%` }}
             title={`${seg.label}: ${composition[seg.key]}%`}
           />
         ))}
       </div>
 
-      {/* Legend grid */}
-      <div className={compact ? 'grid grid-cols-2 gap-x-3 gap-y-1' : 'grid grid-cols-2 sm:grid-cols-3 gap-2'}>
+      <div className={compact ? 'grid grid-cols-2 gap-x-3 gap-y-1' : 'grid grid-cols-2 gap-2'}>
         {SEGMENTS.map((seg) => (
           <div
             key={seg.key}
             className="flex items-center justify-between text-[11px] gap-1"
           >
-            <span className="flex items-center gap-1.5 text-[#91A0AF] truncate">
-              <span
-                className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: seg.color }}
-              />
+            <span className="flex items-center gap-1.5 text-text-secondary truncate">
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${seg.colorClass}`} />
               <span className="truncate">{seg.label}</span>
             </span>
-            <span className="font-mono text-[#E7EDF4] tabular-nums">
+            <span className="text-text-primary tabular-nums">
               {composition[seg.key]}%
             </span>
           </div>
         ))}
       </div>
 
-      {/* Active non-motorised users */}
-      <div className="pt-2 border-t border-[#253341]/70 flex items-center justify-between text-[11px] text-[#91A0AF]">
+      <div className="pt-2 border-t border-border-subtle flex items-center justify-between text-[11px] text-text-secondary">
         <span>
           Pedestrians:{' '}
-          <strong className="font-mono text-[#E7EDF4] font-medium tabular-nums">
+          <strong className="text-text-primary font-medium tabular-nums">
             {formatNumber(composition.pedestrianPph)}/h
           </strong>
         </span>
         <span>
           Cyclists:{' '}
-          <strong className="font-mono text-[#E7EDF4] font-medium tabular-nums">
+          <strong className="text-text-primary font-medium tabular-nums">
             {formatNumber(composition.cyclistPph)}/h
           </strong>
         </span>
