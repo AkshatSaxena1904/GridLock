@@ -8,6 +8,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { MapControls } from './MapControls';
 import { FallbackSvgMap } from './FallbackSvgMap';
 import {
+  OSM_BASEMAP_LAYER_IDS,
   buildContextGeoJson,
   buildDarkMapStyle,
   buildIntersectionsGeoJson,
@@ -208,13 +209,12 @@ export const MapView: React.FC<MapViewProps> = ({
     setVis('intersections-ring', layerVisible.trafficSignals);
     setVis('intersections-core', layerVisible.trafficSignals);
 
-    if (map.getLayer('osm-dark-raster')) {
-      map.setPaintProperty(
-        'osm-dark-raster',
-        'raster-opacity',
-        basemapStyle === 'dark-osm' ? 0.72 : 0.0
-      );
+    const showOsm = basemapStyle === 'dark-osm';
+    for (const id of OSM_BASEMAP_LAYER_IDS) {
+      setVis(id, showOsm);
     }
+    setVis('water-fill', !showOsm);
+    setVis('context-roads', !showOsm);
   }, [roadsGeoJson, intersectionsGeoJson, layerVisible, basemapStyle]);
 
   // Guarded deck.gl flow animation loop (pauses when disabled or tab hidden, throttled ~30fps)
