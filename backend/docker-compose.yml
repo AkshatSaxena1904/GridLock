@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: gridlock-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gridlock
+      POSTGRES_PASSWORD: gridlock_dev
+      POSTGRES_DB: gridlock
+    ports:
+      - "5432:5432"
+    volumes:
+      - gridlock_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gridlock -d gridlock"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  gridlock_pgdata:
