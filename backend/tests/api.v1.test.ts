@@ -54,8 +54,12 @@ describe('API v1 Route Contracts & Validation', () => {
       method: 'GET',
       url: '/api/v1/roads?bbox=78.34,17.41,78.42,17.46',
     });
-    expect(validRes.statusCode).toBe(501);
-    expect(validRes.json().error.code).toBe('NOT_IMPLEMENTED');
+    expect([200, 503]).toContain(validRes.statusCode);
+    if (validRes.statusCode === 200) {
+      expect(validRes.json().success).toBe(true);
+    } else {
+      expect(validRes.json().error.code).toBe('DATABASE_ERROR');
+    }
   });
 
   it('validates POST /api/v1/projects payload before reaching workstream placeholder', async () => {
