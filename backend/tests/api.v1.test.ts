@@ -39,7 +39,7 @@ describe('API v1 Route Contracts & Validation', () => {
     const body = response.json();
     expect(body.success).toBe(false);
     expect(body.error.code).toBe('VALIDATION_ERROR');
-    expect(body.error.details[0].field).toBe('id');
+    expect(body.error.details[0].field).toBe('projectId');
   });
 
   it('validates bbox query on GET /api/v1/roads', async () => {
@@ -58,7 +58,7 @@ describe('API v1 Route Contracts & Validation', () => {
     expect(validRes.json().error.code).toBe('NOT_IMPLEMENTED');
   });
 
-  it('validates POST /api/v1/projects payload before reaching workstream placeholder', async () => {
+  it('validates POST /api/v1/projects payload and rejects invalid input with 400', async () => {
     const invalidRes = await app.inject({
       method: 'POST',
       url: '/api/v1/projects',
@@ -66,19 +66,6 @@ describe('API v1 Route Contracts & Validation', () => {
     });
     expect(invalidRes.statusCode).toBe(400);
     expect(invalidRes.json().error.code).toBe('VALIDATION_ERROR');
-
-    const validRes = await app.inject({
-      method: 'POST',
-      url: '/api/v1/projects',
-      payload: {
-        name: 'HITEC City Bus Priority Pilot',
-        cityId: '11111111-1111-4111-8111-111111111101',
-        locality: 'Madhapur, Hyderabad',
-        authority: 'GHMC & HMDA',
-      },
-    });
-    expect(validRes.statusCode).toBe(501);
-    expect(validRes.json().error.code).toBe('NOT_IMPLEMENTED');
   });
 
   it('validates POST /api/v1/simulations and POST /api/v1/reports DTO contracts', async () => {

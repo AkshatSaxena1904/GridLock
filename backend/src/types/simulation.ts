@@ -18,7 +18,61 @@ export type InterventionType =
   | 'parking_restriction'
   | 'two_wheeler_auto_bay';
 
-export type InterventionConfig = Record<string, unknown>;
+export type ScenarioStatus = 'draft' | 'ready' | 'simulated' | 'archived';
+
+export type DirectionType =
+  | 'inbound'
+  | 'outbound'
+  | 'bidirectional'
+  | 'northbound'
+  | 'southbound'
+  | 'eastbound'
+  | 'westbound';
+
+export interface BusLaneInterventionConfig {
+  roadId: string;
+  direction: DirectionType;
+  lanesAffected: number;
+  laneAllocation: 'curbside' | 'median' | 'dedicated_24h' | 'peak_only';
+  enabled: boolean;
+}
+
+export interface RoadClosureInterventionConfig {
+  roadId: string;
+  direction?: DirectionType;
+  closureStatus: 'full_closure' | 'partial_closure' | 'pedestrian_only' | 'peak_hours';
+  reason?: string;
+}
+
+export interface OneWayInterventionConfig {
+  roadId: string;
+  newDirection: Exclude<DirectionType, 'bidirectional'>;
+  previousDirection?: DirectionType;
+}
+
+export interface SignalPhaseConfig {
+  phaseName: string;
+  approachIds: string[];
+  greenDurationSec: number;
+  yellowDurationSec: number;
+  redDurationSec: number;
+}
+
+export interface SignalTimingInterventionConfig {
+  intersectionId: string;
+  phases: SignalPhaseConfig[];
+  greenDurationSec: number;
+  yellowDurationSec: number;
+  redDurationSec: number;
+  transitSignalPriority?: boolean;
+}
+
+export type InterventionConfig =
+  | BusLaneInterventionConfig
+  | RoadClosureInterventionConfig
+  | OneWayInterventionConfig
+  | SignalTimingInterventionConfig
+  | Record<string, unknown>;
 
 export interface Intervention {
   id: string;
@@ -45,6 +99,8 @@ export interface Scenario {
   description: string;
   isBaseline: boolean;
   isActive: boolean;
+  status: ScenarioStatus;
+  version: number;
   interventions: Intervention[];
   createdById: string | null;
   createdAt: string;
@@ -61,6 +117,7 @@ export type SimulationStatus =
 export interface SimulationInput {
   projectId: string;
   scenarioId: string;
+  scenarioVersion: number;
   cityId: string;
   timeOfDayMinutes: number; // IST minutes from midnight (e.g., 570 = 09:30 IST)
   horizonStartMinutes?: number;

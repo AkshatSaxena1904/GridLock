@@ -49,10 +49,12 @@ export interface PlanningProject {
   cityId: string;
   ownerId: string | null;
   locality: string;
+  studyArea: string;
   authority: string;
   status: ProjectStatus;
   reviewStage: ReviewStage;
   tags: string[];
+  baselineScenario?: Scenario;
   scenarios?: Scenario[];
   createdAt: string;
   updatedAt: string;
