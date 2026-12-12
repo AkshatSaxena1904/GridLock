@@ -70,3 +70,37 @@ export function buildTrafficFlowLayer(
     pickable: false,
   });
 }
+
+/**
+ * Renders A*-routed car agents from the Web Worker Float32Array buffer
+ * using a deck.gl ScatterplotLayer at 60fps.
+ */
+export function buildCarAgentsLayer(
+  positions: Float32Array,
+  count: number,
+  frameId: number
+) {
+  const carColor = hexToRgba(getThemeColor('--color-accent'), 245);
+  const strokeColor = hexToRgba(getThemeColor('--color-text-primary'), 220);
+
+  return new ScatterplotLayer<unknown>({
+    id: 'gridlock-car-agents',
+    data: { length: count },
+    getPosition: (_d, info) => [
+      positions[info.index * 2] ?? 0,
+      positions[info.index * 2 + 1] ?? 0,
+    ],
+    getFillColor: carColor,
+    getLineColor: strokeColor,
+    stroked: true,
+    lineWidthMinPixels: 1,
+    getRadius: 15,
+    radiusUnits: 'meters',
+    radiusMinPixels: 3,
+    radiusMaxPixels: 6.5,
+    pickable: false,
+    updateTriggers: {
+      getPosition: frameId,
+    },
+  });
+}

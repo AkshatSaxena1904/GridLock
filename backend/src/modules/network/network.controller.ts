@@ -3,12 +3,16 @@ import { parseOrThrow } from '../../schemas/common.js';
 import { sendSuccess } from '../../utils/response.js';
 import {
   cityDetailQuerySchema,
+  createIntersectionBodySchema,
+  createRoadBodySchema,
   listCitiesQuerySchema,
   listIntersectionsQuerySchema,
   listRoadsQuerySchema,
   networkUuidParamSchema,
 } from './network.schema.js';
 import {
+  createIntersection,
+  createRoad,
   getCities,
   getCityById,
   getIntersectionById,
@@ -87,4 +91,22 @@ export async function handleGetIntersectionById(
   const { id } = parseOrThrow(networkUuidParamSchema, request.params);
   const intersection = await getIntersectionById(id);
   return sendSuccess(reply, intersection, 200);
+}
+
+export async function handleCreateRoad(
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<FastifyReply> {
+  const body = parseOrThrow(createRoadBodySchema, request.body);
+  const road = await createRoad(body);
+  return sendSuccess(reply, road, 201);
+}
+
+export async function handleCreateIntersection(
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<FastifyReply> {
+  const body = parseOrThrow(createIntersectionBodySchema, request.body);
+  const intersection = await createIntersection(body);
+  return sendSuccess(reply, intersection, 201);
 }

@@ -124,7 +124,9 @@ function buildGraphFromContext(
     let busBoost = 1;
 
     for (const item of roadInterventions.get(road.id) ?? []) {
-      const params = (item.config.params as Record<string, unknown> | undefined) ?? item.config;
+      const rawConfig = item.config as unknown as Record<string, unknown>;
+      const params =
+        (rawConfig.params as Record<string, unknown> | undefined) ?? rawConfig;
       switch (item.type) {
         case 'road_closure':
           isClosed = true;
@@ -405,6 +407,7 @@ export async function triggerSimulation(
   const inputConfig: SimulationInput = {
     projectId: dto.projectId,
     scenarioId: dto.scenarioId,
+    scenarioVersion: ctx.scenarioVersion,
     cityId: ctx.cityId,
     timeOfDayMinutes: dto.timeOfDayMinutes,
     interventions: ctx.interventions,

@@ -11,11 +11,15 @@ import { AppError, DatabaseError, NotFoundError } from '../../utils/errors.js';
 import {
   findIntersectionByIdFromDb,
   findRoadByIdFromDb,
+  insertIntersectionIntoDb,
+  insertRoadIntoDb,
   listIntersectionsFromDb,
   listRoadsFromDb,
 } from './network.repository.js';
 import type {
   CityDetailQuery,
+  CreateIntersectionBody,
+  CreateRoadBody,
   ListCitiesQuery,
   ListIntersectionsQuery,
   ListRoadsQuery,
@@ -120,5 +124,57 @@ export async function getIntersectionById(intersectionId: string): Promise<Inter
       throw new NotFoundError('Intersection', intersectionId);
     }
     return intersection;
+  });
+}
+
+function approxPolylineLengthMeters(coords: [number, number][]): number {
+  let total = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1]!;
+    const b = coords[i]!;
+    const dLat = ((b[1] - a[1]) * Math.PI) / 180;
+    const dLng = ((b[0] - a[0]) * Math.PI) / 180;
+    const lat1 = (a[1] * Math.PI) / 180;
+    const lat2 = (b[1] * Math.PI) / 180;
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+    total += 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+  }
+  return Math.max(25, Math.round(total));
+}
+
+export async function createRoad(body: CreateRoadBody): Promise<Road> {
+  return runDbQuery(async () => {
+    await ensureCityExistsIfProvided(body.cityId);
+    const lengthMeters =
+      body.lengthMeters ?? approxPolylineLengthMeters(body.coordinates);
+    return insertRoadIntoDb({
+      cityId: body.cityId,
+      name: body.name,
+      locality: body.locality,
+      roadType: body.roadType,
+      lanes: body.lanes,
+      speedLimitKmh: body.speedLimitKmh,
+      lengthMeters,
+      coordinates: body.coordinates,
+      oneWay: body.oneWay,
+    });
+  });
+}
+
+export async function createIntersection(
+  body: CreateIntersectionBody
+): Promise<Intersection> {
+  return runDbQuery(async () => {
+    await ensureCityExistsIfProvided(body.cityId);
+    return insertIntersectionIntoDb({
+      cityId: body.cityId,
+      name: body.name,
+      locality: body.locality,
+      coordinate: body.coordinate,
+      hasTrafficSignal: body.hasTrafficSignal,
+      signalTiming: body.signalTiming,
+    });
   });
 }

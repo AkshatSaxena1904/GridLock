@@ -350,3 +350,104 @@ export async function findIntersectionByIdFromDb(
   const row = rows[0];
   return row ? mapIntersectionRow(row) : null;
 }
+
+export async function insertRoadIntoDb(params: {
+  cityId: string;
+  name: string;
+  locality: string;
+  roadType: RoadType;
+  lanes: number;
+  speedLimitKmh: number;
+  lengthMeters: number;
+  coordinates: [number, number][];
+  oneWay: boolean;
+}): Promise<Road> {
+  const geoJson = JSON.stringify({
+    type: 'LineString',
+    coordinates: params.coordinates,
+  });
+
+  const [inserted] = await db
+    .insert(roads)
+    .values({
+      cityId: params.cityId,
+      osmWayId: `custom-road-${Date.now()}`,
+      name: params.name,
+      locality: params.locality,
+      roadType: params.roadType,
+      lanes: params.lanes,
+      carriagewayWidthM: params.lanes * 3.5,
+      footpathWidthM: 1.8,
+      speedLimitKmh: params.speedLimitKmh,
+      lengthMeters: params.lengthMeters,
+      geometry: sql`ST_SetSRID(ST_GeomFromGeoJSON(${geoJson}), 4326)`,
+      baseVolumeVph: 1200,
+      baseSpeedKmh: Math.round(params.speedLimitKmh * 0.7),
+      baseCongestionScore: 0.45,
+      baseComposition: {
+        twoWheelerPct: 42,
+        carPct: 26,
+        autoRickshawPct: 18,
+        busPct: 8,
+        truckPct: 6,
+        cyclistPph: 90,
+        pedestrianPph: 450,
+      },
+      hasBusRoute: false,
+      hasMetroAlignment: false,
+      busRidershipDaily: 0,
+      oneWay: params.oneWay,
+      metadata: { source: 'user-drawn' },
+    })
+    .returning({ id: roads.id });
+
+  const created = inserted ? await findRoadByIdFromDb(inserted.id) : null;
+  if (!created) {
+    throw new Error('Failed to read newly inserted road');
+  }
+  return created;
+}
+
+export async function insertIntersectionIntoDb(params: {
+  cityId: string;
+  name: string;
+  locality: string;
+  coordinate: [number, number];
+  hasTrafficSignal: boolean;
+  signalTiming: {
+    cycleLengthSec: number;
+    greenSplitPercent: number;
+    transitSignalPriority: boolean;
+    pedestrianPhaseSec: number;
+  };
+}): Promise<Intersection> {
+  const geoJson = JSON.stringify({
+    type: 'Point',
+    coordinates: params.coordinate,
+  });
+
+  const [inserted] = await db
+    .insert(intersections)
+    .values({
+      cityId: params.cityId,
+      osmNodeId: `custom-sig-${Date.now()}`,
+      name: params.name,
+      locality: params.locality,
+      junctionType: params.hasTrafficSignal ? 'signalized' : 'unsignalized',
+      geometry: sql`ST_SetSRID(ST_GeomFromGeoJSON(${geoJson}), 4326)`,
+      connectedRoadIds: [],
+      hasTrafficSignal: params.hasTrafficSignal,
+      signalTiming: params.signalTiming,
+      avgDelaySec: 24,
+      queueLengthMeters: 60,
+      pedestrianVolumePph: 600,
+      hasPedestrianCrossing: true,
+    })
+    .returning({ id: intersections.id });
+
+  const created = inserted ? await findIntersectionByIdFromDb(inserted.id) : null;
+  if (!created) {
+    throw new Error('Failed to read newly inserted intersection');
+  }
+  return created;
+}

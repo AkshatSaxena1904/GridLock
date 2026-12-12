@@ -12,6 +12,9 @@ import {
   Minus,
   Maximize2,
   Box,
+  PenTool,
+  TrafficCone,
+  HelpCircle,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAppStore } from '../../store/useAppStore';
@@ -71,15 +74,20 @@ const ToolbarIconButton: React.FC<ToolbarIconButtonProps> = ({
 
 interface AppSidebarProps {
   mapControls: MapControlActions | null;
+  onOpenTour?: () => void;
 }
 
-export const AppSidebar: React.FC<AppSidebarProps> = ({ mapControls }) => {
+export const AppSidebar: React.FC<AppSidebarProps> = ({ mapControls, onOpenTour }) => {
   const activePage = useAppStore((s) => s.activePage);
   const setActivePage = useAppStore((s) => s.setActivePage);
   const rightPanelOpen = useAppStore((s) => s.rightPanelOpen);
   const setRightPanelOpen = useAppStore((s) => s.setRightPanelOpen);
 
   const runStatus = useProjectStore((s) => s.runState.status);
+  const isDrawingRoad = useProjectStore((s) => s.isDrawingRoad);
+  const toggleDrawingRoad = useProjectStore((s) => s.toggleDrawingRoad);
+  const isPlacingSignal = useProjectStore((s) => s.isPlacingSignal);
+  const togglePlacingSignal = useProjectStore((s) => s.togglePlacingSignal);
   const { startSimulation, pauseSimulation } = useSimulationRunner();
   const isRunning = runStatus === 'running';
 
@@ -149,7 +157,23 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ mapControls }) => {
 
       <div className="w-5 h-px bg-border-subtle my-0.5" />
 
-      {/* Simulation & map camera controls */}
+      {/* Draw Road & Simulation & map camera controls */}
+      <ToolbarIconButton
+        label={isDrawingRoad ? 'Cancel draw road' : 'Draw road'}
+        active={isDrawingRoad}
+        onClick={toggleDrawingRoad}
+      >
+        <PenTool className="w-4 h-4" />
+      </ToolbarIconButton>
+
+      <ToolbarIconButton
+        label={isPlacingSignal ? 'Done placing signals' : 'Place signal'}
+        active={isPlacingSignal}
+        onClick={togglePlacingSignal}
+      >
+        <TrafficCone className="w-4 h-4" />
+      </ToolbarIconButton>
+
       <ToolbarIconButton
         label={isRunning ? 'Pause simulation' : 'Run simulation'}
         active={isRunning}
@@ -179,6 +203,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ mapControls }) => {
             </ToolbarIconButton>
           )}
         </>
+      )}
+
+      {onOpenTour && (
+        <ToolbarIconButton label="Quick tour" onClick={onOpenTour}>
+          <HelpCircle className="w-3.5 h-3.5" />
+        </ToolbarIconButton>
       )}
     </aside>
   );

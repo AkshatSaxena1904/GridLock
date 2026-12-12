@@ -2,6 +2,7 @@ import React from 'react';
 import type { CityNetwork } from '../../types/simulation';
 import type { MapLayerId, TrafficFlow } from '../../types/traffic';
 import type { SelectedTarget } from '../../store/useProjectStore';
+import { useProjectStore } from '../../store/useProjectStore';
 import { getCongestionColor, getThemeColor } from '../../utils/formatters';
 
 interface FallbackSvgMapProps {
@@ -21,6 +22,16 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
   onSelectTarget,
   zoom,
 }) => {
+  const drawnRoads = useProjectStore((s) => s.drawnRoads);
+  const drawnRoadGraph = useProjectStore((s) => s.drawnRoadGraph);
+  const isDrawingRoad = useProjectStore((s) => s.isDrawingRoad);
+  const draftRoadPoints = useProjectStore((s) => s.draftRoadPoints);
+  const addDraftRoadPoint = useProjectStore((s) => s.addDraftRoadPoint);
+  const finishDrawingRoad = useProjectStore((s) => s.finishDrawingRoad);
+  const placedSignals = useProjectStore((s) => s.placedSignals);
+  const isPlacingSignal = useProjectStore((s) => s.isPlacingSignal);
+  const placeSignalAt = useProjectStore((s) => s.placeSignalAt);
+
   const [minLng, minLat] = network.bounds[0];
   const [maxLng, maxLat] = network.bounds[1];
   const width = 1000;
@@ -54,11 +65,40 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
   const bgMain = getThemeColor('--color-bg-main');
   const textPrimary = getThemeColor('--color-text-primary');
 
+  const unproject = (x: number, y: number): [number, number] => {
+    const lng = minLng + ((x - pad) / (width - pad * 2)) * Math.max(0.0001, maxLng - minLng);
+    const lat =
+      minLat + ((height - pad - y) / (height - pad * 2)) * Math.max(0.0001, maxLat - minLat);
+    return [lng, lat];
+  };
+
+  const getSvgCoord = (e: React.MouseEvent<SVGSVGElement>): [number, number] => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * width;
+    const y = ((e.clientY - rect.top) / rect.height) * height;
+    const unscaledX = (x - width / 2) / scale + width / 2;
+    const unscaledY = (y - height / 2) / scale + height / 2;
+    return unproject(unscaledX, unscaledY);
+  };
+
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-full bg-bg-main"
+      className={`w-full h-full bg-bg-main ${isDrawingRoad || isPlacingSignal ? 'cursor-crosshair' : ''}`}
       preserveAspectRatio="xMidYMid slice"
+      onClick={(e) => {
+        if (isDrawingRoad) {
+          addDraftRoadPoint(getSvgCoord(e));
+        } else if (isPlacingSignal) {
+          placeSignalAt(network.cityId, getSvgCoord(e));
+        }
+      }}
+      onDoubleClick={(e) => {
+        if (!isDrawingRoad) return;
+        e.preventDefault();
+        addDraftRoadPoint(getSvgCoord(e));
+        finishDrawingRoad(network.cityId);
+      }}
     >
       <defs>
         <pattern id="gis-grid-fallback" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -207,6 +247,98 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                         ? accent
                         : flowFree
                   }
+                  strokeWidth="2"
+                />
+              </g>
+            );
+          })}
+
+        {/* User-drawn GeoJSON LineString roads (glowing line layer) */}
+        {drawnRoads
+          .filter((r) => r.properties.cityId === network.cityId)
+          .map((road) => {
+            const d = toPath(road.geometry.coordinates);
+            return (
+              <g key={road.id}>
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="12"
+                  strokeOpacity="0.32"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            );
+          })}
+
+        {drawnRoadGraph.nodes.map((node) => {
+          const [cx, cy] = project(node.coordinate);
+          const isCrossing = node.kind === 'intersection';
+          return (
+            <circle
+              key={node.id}
+              cx={cx}
+              cy={cy}
+              r={isCrossing ? 6 : 4}
+              fill={isCrossing ? flowFree : bgMain}
+              stroke={isCrossing ? textPrimary : accent}
+              strokeWidth="2"
+            />
+          );
+        })}
+
+        {draftRoadPoints.length >= 2 && (
+          <path
+            d={toPath(draftRoadPoints)}
+            fill="none"
+            stroke={accent}
+            strokeWidth="2.5"
+            strokeDasharray="6 4"
+            strokeLinecap="round"
+          />
+        )}
+
+        {draftRoadPoints.map((pt, idx) => {
+          const [cx, cy] = project(pt);
+          return (
+            <circle
+              key={`draft-pt-${idx}`}
+              cx={cx}
+              cy={cy}
+              r={4.5}
+              fill={bgMain}
+              stroke={accent}
+              strokeWidth="2"
+            />
+          );
+        })}
+
+        {placedSignals
+          .filter((s) => s.cityId === network.cityId)
+          .map((sig) => {
+            const [cx, cy] = project(sig.coordinate);
+            const phase = (Date.now() / 1000 + sig.phaseOffsetSec) % sig.cycleLengthSec;
+            const nsGreen = phase < sig.greenSplitSec;
+            const color = nsGreen ? flowFree : flowCongested;
+            return (
+              <g key={sig.id}>
+                <circle cx={cx} cy={cy} r={11} fill={color} fillOpacity="0.28" />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={6}
+                  fill={color}
+                  stroke={textPrimary}
                   strokeWidth="2"
                 />
               </g>

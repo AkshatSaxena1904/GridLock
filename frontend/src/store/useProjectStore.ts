@@ -10,10 +10,57 @@ import type {
   SimulationRunState,
 } from '../types/simulation';
 import type { MapLayer, MapLayerId } from '../types/traffic';
+import { buildRoadGraph, type RoadGraph } from '../utils/roadGraph';
+import {
+  persistDrawnRoadToBackend,
+  persistPlacedSignalToBackend,
+} from '../services/apiClient';
 
 export interface SelectedTarget {
   type: 'road' | 'intersection';
   id: string;
+}
+
+export interface DrawnRoadFeature {
+  type: 'Feature';
+  id: string;
+  properties: {
+    id: string;
+    cityId: string;
+    name: string;
+    speedLimitKmh: number;
+    createdAt: string;
+  };
+  geometry: {
+    type: 'LineString';
+    coordinates: [number, number][];
+  };
+}
+
+export interface PlacedSignalFeature {
+  id: string;
+  cityId: string;
+  nodeId?: string;
+  coordinate: [number, number];
+  cycleLengthSec: number;
+  greenSplitSec: number;
+  phaseOffsetSec: number;
+  createdAt: string;
+}
+
+export interface LiveTrafficSample {
+  timeLabel: string;
+  avgTripTimeSec: number;
+  carsOnRoad: number;
+  congestionPct: number;
+}
+
+export interface LiveTrafficTelemetry {
+  carsOnRoad: number;
+  avgTripTimeSec: number;
+  avgSpeedKmh: number;
+  congestionPct: number;
+  history: LiveTrafficSample[];
 }
 
 export interface CreateProjectInput {
@@ -32,6 +79,15 @@ interface ProjectStoreState {
   layers: MapLayer[];
   viewMode: ScenarioViewMode;
   runState: SimulationRunState;
+  drawnRoads: DrawnRoadFeature[];
+  drawnRoadGraph: RoadGraph;
+  isDrawingRoad: boolean;
+  draftRoadPoints: [number, number][];
+  placedSignals: PlacedSignalFeature[];
+  isPlacingSignal: boolean;
+  heatmapVisible: boolean;
+  closedRoadIds: string[];
+  liveTelemetry: LiveTrafficTelemetry;
 
   selectProject: (projectId: string) => void;
   createProject: (input: CreateProjectInput) => PlanningProject;
@@ -66,6 +122,32 @@ interface ProjectStoreState {
   setRunState: (partial: Partial<SimulationRunState>) => void;
   setTimeOfDay: (minutes: number) => void;
   resetSimulationRun: () => void;
+
+  // Draw Road tool
+  toggleDrawingRoad: () => void;
+  addDraftRoadPoint: (coord: [number, number]) => void;
+  finishDrawingRoad: (cityId: string) => void;
+  cancelDrawingRoad: () => void;
+  removeDrawnRoad: (id: string) => void;
+
+  // Place Signal tool
+  togglePlacingSignal: () => void;
+  placeSignalAt: (cityId: string, coord: [number, number], nodeId?: string) => void;
+  cancelPlacingSignal: () => void;
+  removePlacedSignal: (id: string) => void;
+
+  // Live telemetry & heatmap
+  toggleHeatmap: () => void;
+  pushLiveTelemetry: (sample: {
+    carsOnRoad: number;
+    avgTripTimeSec: number;
+    avgSpeedKmh: number;
+    congestionPct: number;
+  }) => void;
+
+  // Chaos mode (random road closure)
+  triggerChaosClosure: (availableRoadIds: string[]) => void;
+  clearChaosClosures: () => void;
 }
 
 const DEFAULT_RUN_STATE: SimulationRunState = {
@@ -84,6 +166,21 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
   layers: DEFAULT_MAP_LAYERS,
   viewMode: 'modified',
   runState: DEFAULT_RUN_STATE,
+  drawnRoads: [],
+  drawnRoadGraph: { nodes: [], edges: [] },
+  isDrawingRoad: false,
+  draftRoadPoints: [],
+  placedSignals: [],
+  isPlacingSignal: false,
+  heatmapVisible: true,
+  closedRoadIds: [],
+  liveTelemetry: {
+    carsOnRoad: 0,
+    avgTripTimeSec: 0,
+    avgSpeedKmh: 0,
+    congestionPct: 0,
+    history: [],
+  },
 
   selectProject: (projectId) => {
     const proj = get().projects.find((p) => p.id === projectId);
@@ -428,6 +525,168 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
         timeOfDayMinutes: 570,
       },
     })),
+
+  toggleDrawingRoad: () =>
+    set((state) => ({
+      isDrawingRoad: !state.isDrawingRoad,
+      isPlacingSignal: false,
+      draftRoadPoints: [],
+    })),
+
+  addDraftRoadPoint: (coord) =>
+    set((state) => {
+      const last = state.draftRoadPoints[state.draftRoadPoints.length - 1];
+      if (
+        last &&
+        Math.abs(last[0] - coord[0]) < 1e-6 &&
+        Math.abs(last[1] - coord[1]) < 1e-6
+      ) {
+        return state;
+      }
+      return {
+        draftRoadPoints: [...state.draftRoadPoints, coord],
+      };
+    }),
+
+  finishDrawingRoad: (cityId) =>
+    set((state) => {
+      if (state.draftRoadPoints.length < 2) {
+        return { isDrawingRoad: false, draftRoadPoints: [] };
+      }
+      const id = `drawn-road-${Date.now()}`;
+      const newRoad: DrawnRoadFeature = {
+        type: 'Feature',
+        id,
+        properties: {
+          id,
+          cityId,
+          name: `Custom Corridor ${state.drawnRoads.length + 1}`,
+          speedLimitKmh: 50,
+          createdAt: new Date().toISOString(),
+        },
+        geometry: {
+          type: 'LineString',
+          coordinates: state.draftRoadPoints,
+        },
+      };
+      const nextDrawnRoads = [...state.drawnRoads, newRoad];
+      void persistDrawnRoadToBackend({
+        citySlug: cityId,
+        name: newRoad.properties.name,
+        coordinates: newRoad.geometry.coordinates,
+        speedLimitKmh: newRoad.properties.speedLimitKmh,
+      });
+      return {
+        drawnRoads: nextDrawnRoads,
+        drawnRoadGraph: buildRoadGraph(nextDrawnRoads),
+        isDrawingRoad: false,
+        draftRoadPoints: [],
+      };
+    }),
+
+  cancelDrawingRoad: () =>
+    set({
+      isDrawingRoad: false,
+      draftRoadPoints: [],
+    }),
+
+  removeDrawnRoad: (id) =>
+    set((state) => {
+      const nextDrawnRoads = state.drawnRoads.filter((r) => r.id !== id);
+      return {
+        drawnRoads: nextDrawnRoads,
+        drawnRoadGraph: buildRoadGraph(nextDrawnRoads),
+      };
+    }),
+
+  togglePlacingSignal: () =>
+    set((state) => ({
+      isPlacingSignal: !state.isPlacingSignal,
+      isDrawingRoad: false,
+      draftRoadPoints: [],
+    })),
+
+  placeSignalAt: (cityId, coord, nodeId) =>
+    set((state) => {
+      const existing = state.placedSignals.find((s) => {
+        if (s.cityId !== cityId) return false;
+        const dx = s.coordinate[0] - coord[0];
+        const dy = s.coordinate[1] - coord[1];
+        return dx * dx + dy * dy <= 0.00018 * 0.00018;
+      });
+      if (existing) {
+        return {
+          placedSignals: state.placedSignals.filter((s) => s.id !== existing.id),
+        };
+      }
+      const newSignal: PlacedSignalFeature = {
+        id: `signal-${Date.now()}`,
+        cityId,
+        nodeId,
+        coordinate: coord,
+        cycleLengthSec: 16,
+        greenSplitSec: 8,
+        phaseOffsetSec: (state.placedSignals.length * 4) % 16,
+        createdAt: new Date().toISOString(),
+      };
+      void persistPlacedSignalToBackend({
+        citySlug: cityId,
+        coordinate: coord,
+        cycleLengthSec: newSignal.cycleLengthSec,
+        greenSplitSec: newSignal.greenSplitSec,
+      });
+      return {
+        placedSignals: [...state.placedSignals, newSignal],
+      };
+    }),
+
+  cancelPlacingSignal: () => set({ isPlacingSignal: false }),
+
+  removePlacedSignal: (id) =>
+    set((state) => ({
+      placedSignals: state.placedSignals.filter((s) => s.id !== id),
+    })),
+
+  toggleHeatmap: () =>
+    set((state) => ({
+      heatmapVisible: !state.heatmapVisible,
+    })),
+
+  pushLiveTelemetry: (sample) =>
+    set((state) => {
+      const now = new Date();
+      const timeLabel = `${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const nextHistory = [
+        ...state.liveTelemetry.history,
+        {
+          timeLabel,
+          avgTripTimeSec: sample.avgTripTimeSec,
+          carsOnRoad: sample.carsOnRoad,
+          congestionPct: sample.congestionPct,
+        },
+      ].slice(-20);
+      return {
+        liveTelemetry: {
+          carsOnRoad: sample.carsOnRoad,
+          avgTripTimeSec: sample.avgTripTimeSec,
+          avgSpeedKmh: sample.avgSpeedKmh,
+          congestionPct: sample.congestionPct,
+          history: nextHistory,
+        },
+      };
+    }),
+
+  triggerChaosClosure: (availableRoadIds) =>
+    set((state) => {
+      const openIds = availableRoadIds.filter((id) => !state.closedRoadIds.includes(id));
+      if (openIds.length === 0) return state;
+      const picked = openIds[Math.floor(Math.random() * openIds.length)]!;
+      return {
+        closedRoadIds: [...state.closedRoadIds, picked],
+      };
+    }),
+
+  clearChaosClosures: () => set({ closedRoadIds: [] }),
 }));
 
 export function getActiveProject(state: ProjectStoreState): PlanningProject {

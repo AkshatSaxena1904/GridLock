@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  handleCreateIntersection,
+  handleCreateRoad,
   handleGetCityById,
   handleGetIntersectionById,
   handleGetRoadById,
@@ -23,6 +25,7 @@ export async function citiesRoutes(app: FastifyInstance): Promise<void> {
  */
 export async function roadsRoutes(app: FastifyInstance): Promise<void> {
   app.get('/', handleListRoads);
+  app.post('/', handleCreateRoad);
   app.get('/:id', handleGetRoadById);
 }
 
@@ -32,5 +35,6 @@ export async function roadsRoutes(app: FastifyInstance): Promise<void> {
  */
 export async function intersectionsRoutes(app: FastifyInstance): Promise<void> {
   app.get('/', handleListIntersections);
+  app.post('/', handleCreateIntersection);
   app.get('/:id', handleGetIntersectionById);
 }

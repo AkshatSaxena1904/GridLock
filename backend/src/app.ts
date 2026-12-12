@@ -5,7 +5,7 @@ import { env } from './config/env.js';
 import { buildLoggerOptions } from './config/logger.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
 import { registerApiV1Routes } from './routes/index.js';
-import { sendError } from './utils/response.js';
+import { sendError, sendSuccess } from './utils/response.js';
 
 export interface BuildAppOptions {
   logger?: boolean;
@@ -44,6 +44,26 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       'ROUTE_NOT_FOUND',
       `Route ${request.method} ${request.url} does not exist`
     );
+  });
+
+  app.get('/', (_request, reply) => {
+    return sendSuccess(reply, {
+      service: 'gridlock-backend',
+      status: 'ok',
+      apiPrefix: '/api/v1',
+      endpoints: [
+        '/api/v1/health',
+        '/api/v1/health/db',
+        '/api/v1/cities',
+        '/api/v1/roads',
+        '/api/v1/intersections',
+        '/api/v1/projects',
+        '/api/v1/scenarios',
+        '/api/v1/interventions',
+        '/api/v1/simulations',
+        '/api/v1/reports',
+      ],
+    });
   });
 
   await app.register(registerApiV1Routes, { prefix: '/api/v1' });

@@ -115,7 +115,47 @@ export const listIntersectionsQuerySchema = paginationQuerySchema.extend({
   bbox: bboxQueryValueSchema.optional(),
 });
 
+export const coordinateSchema = z.tuple([
+  z.number().min(-180).max(180),
+  z.number().min(-90).max(90),
+]);
+
+export const createRoadBodySchema = z.object({
+  cityId: z.string().uuid('cityId must be a valid UUID'),
+  name: z.string().trim().min(2).max(240),
+  locality: z.string().trim().min(1).max(160).default('Custom Corridor'),
+  roadType: roadTypeSchema.default('arterial'),
+  lanes: z.number().int().min(1).max(12).default(2),
+  speedLimitKmh: z.number().int().min(10).max(120).default(50),
+  lengthMeters: z.number().positive().max(100_000).optional(),
+  coordinates: z.array(coordinateSchema).min(2).max(200),
+  oneWay: z.boolean().default(false),
+});
+
+export const createIntersectionBodySchema = z.object({
+  cityId: z.string().uuid('cityId must be a valid UUID'),
+  name: z.string().trim().min(2).max(240).default('Custom Signalised Junction'),
+  locality: z.string().trim().min(1).max(160).default('Custom Junction'),
+  coordinate: coordinateSchema,
+  hasTrafficSignal: z.boolean().default(true),
+  signalTiming: z
+    .object({
+      cycleLengthSec: z.number().int().min(10).max(240).default(16),
+      greenSplitPercent: z.number().min(10).max(90).default(50),
+      transitSignalPriority: z.boolean().default(false),
+      pedestrianPhaseSec: z.number().int().min(0).max(60).default(8),
+    })
+    .default({
+      cycleLengthSec: 16,
+      greenSplitPercent: 50,
+      transitSignalPriority: false,
+      pedestrianPhaseSec: 8,
+    }),
+});
+
 export type ListCitiesQuery = z.infer<typeof listCitiesQuerySchema>;
 export type CityDetailQuery = z.infer<typeof cityDetailQuerySchema>;
 export type ListRoadsQuery = z.infer<typeof listRoadsQuerySchema>;
 export type ListIntersectionsQuery = z.infer<typeof listIntersectionsQuerySchema>;
+export type CreateRoadBody = z.infer<typeof createRoadBodySchema>;
+export type CreateIntersectionBody = z.infer<typeof createIntersectionBodySchema>;

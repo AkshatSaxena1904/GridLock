@@ -1,7 +1,12 @@
 import type maplibregl from 'maplibre-gl';
 import type { CityNetwork } from '../../types/simulation';
 import type { TrafficFlow } from '../../types/traffic';
-import type { SelectedTarget } from '../../store/useProjectStore';
+import type {
+  DrawnRoadFeature,
+  PlacedSignalFeature,
+  SelectedTarget,
+} from '../../store/useProjectStore';
+import type { RoadGraph } from '../../utils/roadGraph';
 import { getCongestionColor, getThemeColor } from '../../utils/formatters';
 import type { MapBasemapStyle } from '../../store/useAppStore';
 
@@ -125,6 +130,111 @@ export function buildMetroGeoJson(network: CityNetwork): GeoJSON.FeatureCollecti
   };
 }
 
+export function buildDrawnRoadsGeoJson(
+  drawnRoads: DrawnRoadFeature[],
+  cityId: string
+): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: drawnRoads
+      .filter((r) => r.properties.cityId === cityId)
+      .map((r) => ({
+        type: 'Feature',
+        id: r.id,
+        properties: r.properties,
+        geometry: r.geometry,
+      })),
+  };
+}
+
+export function buildDraftRoadGeoJson(
+  draftPoints: [number, number][]
+): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = draftPoints.map((coord, idx) => ({
+    type: 'Feature',
+    properties: { kind: 'vertex', index: idx },
+    geometry: { type: 'Point', coordinates: coord },
+  }));
+
+  if (draftPoints.length >= 2) {
+    features.unshift({
+      type: 'Feature',
+      properties: { kind: 'draft-line' },
+      geometry: { type: 'LineString', coordinates: draftPoints },
+    });
+  }
+
+  return { type: 'FeatureCollection', features };
+}
+
+export function buildDrawnGraphNodesGeoJson(
+  graph: RoadGraph
+): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: graph.nodes.map((node) => ({
+      type: 'Feature',
+      id: node.id,
+      properties: {
+        id: node.id,
+        kind: node.kind,
+        degree: node.connectedEdgeIds.length,
+      },
+      geometry: {
+        type: 'Point',
+        coordinates: node.coordinate,
+      },
+    })),
+  };
+}
+
+export function buildPlacedSignalsGeoJson(
+  signals: PlacedSignalFeature[],
+  cityId: string,
+  nowSec: number
+): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: signals
+      .filter((s) => s.cityId === cityId)
+      .map((s) => {
+        const phase = (nowSec + s.phaseOffsetSec) % Math.max(2, s.cycleLengthSec);
+        const nsGreen = phase < s.greenSplitSec;
+        return {
+          type: 'Feature',
+          id: s.id,
+          properties: {
+            id: s.id,
+            nsGreen,
+          },
+          geometry: {
+            type: 'Point',
+            coordinates: s.coordinate,
+          },
+        };
+      }),
+  };
+}
+
+export function buildCongestionHeatmapGeoJson(
+  positions: Float32Array,
+  weights: Float32Array,
+  count: number
+): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  for (let i = 0; i < count; i++) {
+    features.push({
+      type: 'Feature',
+      properties: { weight: weights[i] ?? 0.2 },
+      geometry: {
+        type: 'Point',
+        coordinates: [positions[i * 2] ?? 0, positions[i * 2 + 1] ?? 0],
+      },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 export function buildDarkMapStyle(params: {
   basemapStyle: MapBasemapStyle;
   waterGeoJson: GeoJSON.FeatureCollection;
@@ -132,6 +242,10 @@ export function buildDarkMapStyle(params: {
   metroGeoJson: GeoJSON.FeatureCollection;
   roadsGeoJson: GeoJSON.FeatureCollection;
   intersectionsGeoJson: GeoJSON.FeatureCollection;
+  drawnRoadsGeoJson: GeoJSON.FeatureCollection;
+  draftRoadGeoJson: GeoJSON.FeatureCollection;
+  drawnGraphNodesGeoJson: GeoJSON.FeatureCollection;
+  placedSignalsGeoJson: GeoJSON.FeatureCollection;
 }): maplibregl.StyleSpecification {
   const {
     basemapStyle,
@@ -140,6 +254,10 @@ export function buildDarkMapStyle(params: {
     metroGeoJson,
     roadsGeoJson,
     intersectionsGeoJson,
+    drawnRoadsGeoJson,
+    draftRoadGeoJson,
+    drawnGraphNodesGeoJson,
+    placedSignalsGeoJson,
   } = params;
 
   const osmVis = basemapStyle === 'dark-osm' ? 'visible' : 'none';
@@ -159,6 +277,7 @@ export function buildDarkMapStyle(params: {
   const mapRoadBase = getThemeColor('--color-map-road-base');
   const accent = getThemeColor('--color-accent');
   const flowFree = getThemeColor('--color-flow-free');
+  const flowModerate = getThemeColor('--color-flow-moderate');
   const flowCongested = getThemeColor('--color-flow-congested');
   const textPrimary = getThemeColor('--color-text-primary');
   const textSecondary = getThemeColor('--color-text-secondary');
@@ -177,6 +296,14 @@ export function buildDarkMapStyle(params: {
       metro: { type: 'geojson', data: metroGeoJson },
       roads: { type: 'geojson', data: roadsGeoJson },
       intersections: { type: 'geojson', data: intersectionsGeoJson },
+      'drawn-roads': { type: 'geojson', data: drawnRoadsGeoJson },
+      'draft-road': { type: 'geojson', data: draftRoadGeoJson },
+      'drawn-graph-nodes': { type: 'geojson', data: drawnGraphNodesGeoJson },
+      'placed-signals': { type: 'geojson', data: placedSignalsGeoJson },
+      'congestion-heatmap': {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      },
     },
     layers: [
       {
@@ -418,6 +545,30 @@ export function buildDarkMapStyle(params: {
         },
       },
       {
+        id: 'congestion-heatmap-layer',
+        type: 'heatmap',
+        source: 'congestion-heatmap',
+        paint: {
+          'heatmap-weight': ['get', 'weight'],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 11, 0.9, 15, 1.5],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 11, 16, 15, 34],
+          'heatmap-opacity': 0.72,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0,
+            'rgba(0,0,0,0)',
+            0.25,
+            flowFree,
+            0.6,
+            flowModerate,
+            1,
+            flowCongested,
+          ],
+        },
+      },
+      {
         id: 'road-selected-glow',
         type: 'line',
         source: 'roads',
@@ -479,6 +630,119 @@ export function buildDarkMapStyle(params: {
             bgMain,
             ['case', ['==', ['get', 'tsp'], true], accent, flowFree],
           ],
+        },
+      },
+      {
+        id: 'drawn-roads-glow',
+        type: 'line',
+        source: 'drawn-roads',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': accent,
+          'line-width': 16,
+          'line-blur': 6,
+          'line-opacity': 0.48,
+        },
+      },
+      {
+        id: 'drawn-roads-core',
+        type: 'line',
+        source: 'drawn-roads',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': accent,
+          'line-width': 3.5,
+          'line-opacity': 0.95,
+        },
+      },
+      {
+        id: 'drawn-graph-nodes',
+        type: 'circle',
+        source: 'drawn-graph-nodes',
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'kind'], 'intersection'], 6.5, 4.5],
+          'circle-color': [
+            'case',
+            ['==', ['get', 'kind'], 'intersection'],
+            flowFree,
+            bgMain,
+          ],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': [
+            'case',
+            ['==', ['get', 'kind'], 'intersection'],
+            textPrimary,
+            accent,
+          ],
+        },
+      },
+      {
+        id: 'draft-road-glow',
+        type: 'line',
+        source: 'draft-road',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': accent,
+          'line-width': 12,
+          'line-blur': 5,
+          'line-opacity': 0.38,
+        },
+      },
+      {
+        id: 'draft-road-line',
+        type: 'line',
+        source: 'draft-road',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': accent,
+          'line-width': 2.5,
+          'line-dasharray': [3, 2],
+        },
+      },
+      {
+        id: 'draft-road-vertices',
+        type: 'circle',
+        source: 'draft-road',
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: {
+          'circle-radius': 4.5,
+          'circle-color': bgMain,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': accent,
+        },
+      },
+      {
+        id: 'placed-signals-glow',
+        type: 'circle',
+        source: 'placed-signals',
+        paint: {
+          'circle-radius': 14,
+          'circle-blur': 0.6,
+          'circle-opacity': 0.45,
+          'circle-color': [
+            'case',
+            ['==', ['get', 'nsGreen'], true],
+            flowFree,
+            flowCongested,
+          ],
+        },
+      },
+      {
+        id: 'placed-signals-core',
+        type: 'circle',
+        source: 'placed-signals',
+        paint: {
+          'circle-radius': 6.5,
+          'circle-color': [
+            'case',
+            ['==', ['get', 'nsGreen'], true],
+            flowFree,
+            flowCongested,
+          ],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': textPrimary,
         },
       },
     ],
